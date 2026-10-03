@@ -24,21 +24,21 @@ def collect(node, prefix=""):
 
 expected = {}
 sources = list((workspace / "src").rglob("*.luau"))
-sources.append(workspace / "tests/phase0.server.luau")
+sources.extend((workspace / "tests").glob("*.server.luau"))
 for source in sources:
     parts = source.name.split(".")
     class_name = {"server": "Script", "client": "LocalScript"}.get(parts[-2], "ModuleScript")
     target = (
-        "ServerScriptService/Phase0Verification"
+        f"ServerScriptService/Phase{parts[0].removeprefix('phase')}Verification"
         if source.parent.name == "tests"
         else f"{folders[source.parent.name]}/{parts[0]}"
     )
     expected[target] = (class_name, source.read_text(encoding="utf-8"))
 
-for filename, include_tests in [("phase-0.rbxlx", False), ("phase-0-tests.rbxlx", True)]:
+for filename, include_tests in [("phase-1.rbxlx", False), ("phase-1-tests.rbxlx", True)]:
     actual = collect(ET.parse(workspace / "build" / filename).getroot())
     wanted = {key: value for key, value in expected.items()
-              if include_tests or key != "ServerScriptService/Phase0Verification"}
+              if include_tests or not key.startswith("ServerScriptService/Phase")}
     if actual != wanted:
         raise RuntimeError(f"{filename}: script paths, classes, or sources differ from workspace")
     print(f"{filename}: all {len(wanted)} script classes and sources match workspace")

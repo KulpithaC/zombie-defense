@@ -2,9 +2,10 @@
 
 Game development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Implementation proceeds one phase at a time.
 
-Phase 0 is complete and verified in Studio, including the reopened saved snapshot.
-Implementation is stopped for code review. See [phase notes](docs/phase-notes.md)
-for verification status and the review gate before Phase 1.
+Phase 1 implements four private graybox bases, twelve numbered slots per base,
+an enemy route, server-owned plot allocation and cleanup, and a mobile-safe base
+overview with a walking-camera toggle. See [phase notes](docs/phase-notes.md)
+for verification and snapshot status. Stop for code review before Phase 2.
 
 ## Build and sync game code
 
@@ -22,10 +23,21 @@ powershell -NoProfile -File .\tools\build.ps1 -Tests
 python .\tools\verify-build.py
 ```
 
-Outputs are `build/phase-0.rbxlx` and `build/phase-0-tests.rbxlx`. These are code-only
-places; saved Studio map snapshots belong in `places/`. Tests are excluded from the
-normal game build. Opening the test place and pressing Play should print both
-foundation startup messages and the Phase 0 verification result.
+Outputs are `build/phase-1.rbxlx` and `build/phase-1-tests.rbxlx`. The server generates
+the graybox map at startup; saved Studio map snapshots belong in `places/`.
+Tests are excluded from the normal build. Play in the test place should print
+foundation startup messages and both Phase 0 and Phase 1 verification results.
+The normal Play test covers a spawned player and a humanoid walking the route.
+For the real multiplayer lifecycle test, execute this in Studio MCP Edit mode:
+
+```lua
+return game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, {
+    Phase = "Phase1Multiplayer"
+})
+```
+
+Use the test place only: this test intentionally disconnects its first test player
+and adds a replacement to verify release, cleanup, and reuse.
 
 For continuous sync, install the matching Studio plugin using
 `.\.tools\rojo-7.7.1\rojo.exe plugin install`, restart Studio, run
@@ -39,10 +51,19 @@ the project's named code folders, checks class conflicts, and verifies exact sou
 contents. It preserves unrelated instances. This helper is additive: use Rojo for
 file deletions/renames, or remove obsolete owned instances explicitly after review.
 
-Both approaches keep source in `src/` authoritative. The project leaves unknown
-instances in services untouched and does not manage Workspace or map geometry.
-After running the test import, remove `ServerScriptService.Phase0Verification`
-before saving a game snapshot. Avoid running both sync approaches concurrently.
+Both approaches keep source in `src/` authoritative. The sync tree preserves
+unknown service children. Map code owns only `Workspace.ZombieDefenseMap` with
+its `ManagedBy` attribute; unrelated Workspace children remain intact. To preview
+the map in Edit mode after importing code into a fresh Studio session, execute:
+
+```lua
+require(game.ServerScriptService.ZombieMergeServer.Graybox).build()
+```
+
+Reopen Studio after changing a module already required in Edit mode, because
+Studio caches required modules. After a test import, remove both
+`ServerScriptService.Phase0Verification` and `Phase1Verification` before saving
+a production snapshot. Avoid running both sync approaches concurrently.
 
 This workspace uses Roblox Studio's official built-in MCP server. No third-party Roblox plugin, Node package, or API key is needed for the MCP connection itself.
 

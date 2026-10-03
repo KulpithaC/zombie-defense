@@ -1,6 +1,6 @@
 # Implementation plan: Persistent Zombie Merge Defense
 
-สถานะ: Phase 0 เสร็จและตรวจใน Studio ผ่านแล้ว หยุดรอ code review — ดู docs/phase-notes.md; ยังไม่เริ่ม Phase 1
+สถานะ: Phase 1 เสร็จ ตรวจใน Studio และไฟล์ snapshot ผ่านแล้ว หยุดรอ code review — ดู docs/phase-notes.md; ยังไม่เริ่ม Phase 2
 
 ชื่อด้านบนเป็นชื่อทำงาน ยังไม่ได้เลือกชื่อเกมจริง
 

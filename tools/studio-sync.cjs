@@ -85,7 +85,7 @@ for _, entry in entries do
     assert(parent.Source == entry.source, "Source verification failed: " .. parent:GetFullName())
   end
 end
-game:GetService("ChangeHistoryService"):SetWaypoint("ZombieMergeDefense Phase 0 source sync")
+game:GetService("ChangeHistoryService"):SetWaypoint("ZombieMergeDefense source sync")
 return "Synced and verified " .. #entries .. " owned instances; map preserved"
 `;
 const outputDirectory = path.join(workspace, 'build');

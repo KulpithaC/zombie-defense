@@ -60,6 +60,69 @@ All Phase 0 acceptance checks passed. Windows prevented the automation process
 from focusing Studio, so native Save As and Open from File were performed by the
 user. The unsuccessful desktop helper was removed from the project.
 
-Stop after this phase for code review. Phase 1 has not started. Its private-base,
-3×4 grid, and base-HP loss-condition decisions still require confirmation as specified
-in [the implementation plan](../IMPLEMENTATION_PLAN.md).
+The user subsequently approved Phase 1 and confirmed private bases, the 3×4 grid,
+and loss when the core runs out of HP.
+
+## Phase 1 — complete; stopped for code review
+
+Implemented four graybox plots in one map, each with twelve numbered placement
+slots, five ordered enemy waypoints, route arrows, a core, and an assigned spawn.
+All geometry is generated from `GameConfig` and `PlotLayout`; the owned map model
+can be rebuilt in Edit mode and is generated automatically in a fresh code-only
+build. Original Workspace objects remain intact. The native Phase 0 snapshot was
+copied to `places/phase-1-before.rbxl` before editing.
+
+The server allocates one plot per player, rejects foreign placement slots, creates
+independent temporary sessions, and releases and clears runtime objects on leave.
+Full servers queue players until a base is available. Plot IDs stay outside the
+persistent data schema. Collision groups prevent characters from blocking one
+another and future enemies/towers. Enemy/tower factories must use the exported
+groups when implemented in later phases.
+
+The client outlines its own base, fits the overview camera to the viewport, and
+provides a 80×48 pixel button to switch to walking and back. The compact guide uses
+CoreUISafeInsets. Mobile visual checks led to correcting an inset that placed the
+guide above the viewport and rotating the slot numbers for the final camera angle.
+
+Verification completed:
+
+- Normal and test Rojo builds contain exactly 13 and 15 scripts respectively;
+  classes, paths, and complete source match workspace files. Production excludes
+  both verification scripts.
+- Phase 0 regression verification passed **413 checks**.
+- Phase 1 normal Play verification passed **412 checks**, including four plot
+  layouts, all slot bounds and lane separation, unobstructed corridor blockcasts,
+  camera fits for desktop and both phone orientations, actual character collision
+  groups and spawn assignment, and a cloned humanoid walking all route segments.
+- A real Studio multiplayer run passed **424 checks** with two players in separate
+  bases, independent session HP, disconnect cleanup, preservation of the remaining
+  player's ownership, and a replacement player reusing the freed plot with fresh HP.
+- Samsung Galaxy A06 landscape (705×338 viewport) and portrait (359×718) both show
+  the entire base. Guide text fits, the panel stays inside the safe area, and the
+  button meets the 48 pixel touch-target minimum. Screenshots were inspected.
+- On desktop, actual MCP mouse clicks switched the camera from overview to Custom
+  walking mode and back to Scriptable overview. Mobile input injection did not
+  deliver input in this Studio session; physical tapping remains a user review check.
+- Studio console showed the expected server/client `phase-1-v1` readiness and
+  successful verification messages without startup errors.
+- Temporary verification scripts were removed and all 13 live production sources
+  were checked against the workspace. A production-only Play run emitted clean
+  readiness messages; plot owner, full HP, respawn point, revision, and the waiting
+  guide's text fit were checked. Device simulation was stopped and Studio returned
+  to Edit mode.
+
+- User saved the new native `places/phase-1-after.rbxl` snapshot (91,919 bytes),
+  SHA-256 `9d5a59d1bf9066aef2265726509f4fe9392d6409b9427a85d32e7a8b7a9b0cb6`.
+  Rojo syncback decoded this actual file into an isolated ignored build directory.
+  All 13 extracted source files match the workspace exactly. A Rojo XML roundtrip
+  of the extracted map verified four plot models, 48 numbered slot Parts, 20
+  waypoints, four cores and assigned SpawnLocations, and empty runtime object
+  folders. The Terrain metadata warning is the same unsupported-property warning
+  observed in Phase 0; source and managed-map extraction completed successfully.
+- Read-only live Edit checks also verified the exact production sources, map
+  structure, preserved original Workspace objects, and absence of both temporary
+  verification scripts. Snapshot inspection did not modify the saved file.
+
+All Phase 1 acceptance checks passed. Windows cannot reliably focus Studio for
+native Save As, so the user performed that step. Stop here for code review;
+Phase 2 has not started.
