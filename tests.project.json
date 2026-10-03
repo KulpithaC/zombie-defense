@@ -1,0 +1,23 @@
+{
+  "name": "ZombieMergeDefenseTests",
+  "tree": {
+    "$className": "DataModel",
+    "$ignoreUnknownInstances": true,
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "ZombieMergeShared": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "$ignoreUnknownInstances": true,
+      "ZombieMergeServer": { "$path": "src/server" },
+      "Phase0Verification": { "$path": "tests/phase0.server.luau" }
+    },
+    "StarterPlayer": {
+      "$ignoreUnknownInstances": true,
+      "StarterPlayerScripts": {
+        "$ignoreUnknownInstances": true,
+        "ZombieMergeClient": { "$path": "src/client" }
+      }
+    }
+  }
+}
