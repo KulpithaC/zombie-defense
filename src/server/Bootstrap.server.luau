@@ -10,7 +10,7 @@ require(script.Parent.BaseSession)
 
 require(script.Parent.CollisionGroups).configure()
 local map = require(script.Parent.Graybox).ensure()
-require(script.Parent.PlotService).start(map)
+require(script.Parent.CombatService).start(map)
 
 assert(WaveRules.restartWave(Config.Waves.InitialWave) == 0, "invalid initial wave")
 -- This marker is only a startup/sync check; it grants no gameplay authority.

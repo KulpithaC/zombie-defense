@@ -124,5 +124,77 @@ Verification completed:
   verification scripts. Snapshot inspection did not modify the saved file.
 
 All Phase 1 acceptance checks passed. Windows cannot reliably focus Studio for
-native Save As, so the user performed that step. Stop here for code review;
-Phase 2 has not started.
+native Save As, so the user performed that step. This phase was committed and pushed
+as `8660ea9` before the user authorized Phase 2.
+
+## Phase 2 — complete; commit and push authorized
+
+Added one starter machine-gun tower in slot 05, server-simulated graybox zombies,
+bounded automatic spawning, server targeting/damage/death, repeated attacks on the
+core, and a separate synchronous wave state machine for each leased plot. Wave 0
+starts automatically, cleared waves advance after two seconds, and defeat clears
+enemies/projectiles, restores HP, and restarts the exact rollback wave after three
+seconds. Heavy nonzero decade waves have more/larger enemies with extra HP and core
+damage. The original tower instance and metadata survive combat rollback.
+
+The HUD reuses the compact safe-area guide to show wave, HP, remaining enemies,
+heavy waves, and recovery countdowns. Remaining includes pending spawns. The camera
+keeps its Focus on the base. Server-owned shot events go only to the base owner;
+client tracers are capped and expire quickly, and built-in Roblox sounds provide
+quiet prototype feedback. There is no client-to-server damage handler.
+
+`PlotService` now calls combat assignment/release handlers synchronously, so an old
+runtime stops before a freed plot is reassigned. Leaving clears combat attributes
+and runtime objects; the replacement starts with a fresh wave-0 session and tower.
+No purchasing, merging, Coins rewards, player gun, or persistence was added.
+
+Verification completed:
+
+- `places/phase-2-before.rbxl` preserves the verified Phase 1 native snapshot,
+  SHA-256 `9d5a59d1bf9066aef2265726509f4fe9392d6409b9427a85d32e7a8b7a9b0cb6`.
+- Normal/test Rojo builds have 19/22 exact source files and production excludes
+  verification scripts. Workspace whitespace checks pass.
+- Phase 0 and Phase 1 regressions passed **413** and **412 checks** in normal Play.
+- Phase 2 normal Play passed **93 checks**: natural consecutive wave victories,
+  server tower fire, pending-spawn victory gating, duplicate/stale enemy damage,
+  invalid damage rejection, HP recovery, preserved tower metadata, natural enemy
+  movement/core destruction, spawn capacity, stopped-runtime cleanup, and exact
+  0/10/26/110/114 rollback and restart behavior.
+- A real two-player Studio multiplayer test passed **126 checks**. Actual bases
+  advanced automatically; forcing losses at 10/26/110/114 restarted 0/20/100/110,
+  cleared combat objects, retained the tower, and did not change the other base's
+  wave/HP/generation. Departure stopped the old runtime; a replacement reused the
+  plot with one fresh starter and wave 0.
+- Initial background Studio captures showed a white 3D scene while HUD and server
+  tests remained active. After the user brought Studio to the foreground, map and
+  gameplay rendering returned. This was not a combat startup error.
+- Mobile safe-area/text assertions passed for the Samsung Galaxy A06 landscape
+  and portrait viewports (705×338 and 359×718). The final guide remains 320×64 with
+  an 80×48 camera button. Heavy wave 110, defeated recovery at 100, cleared-wave
+  recovery, low HP, and 20 remaining enemies all fit the compact HUD.
+- All three verification scripts were removed. Exact live production source checks
+  passed for 19 scripts; the Edit map contains no runtime towers/enemies/projectiles
+  and retains the original Workspace objects. A production-only Play emitted clean
+  server/client readiness messages. Observed owner-directed shot events created real
+  client tracers, respected their cap, expired on time, and used a loaded engine sound.
+
+- User saved `places/phase-2-after.rbxl` (96,749 bytes), SHA-256
+  `9fd639ec0308df620e7af528687bef8a96f150e217dc59cd0f7ec4d08f90efd9`.
+  Isolated Rojo syncback of that actual saved file confirmed all 19 sources exactly
+  match the workspace. XML roundtrip inspection confirmed four plots, 48 slots,
+  20 waypoints, cores/spawns, and empty runtime combat folders. The same unsupported
+  Terrain metadata warning from prior phases did not prevent source/map extraction;
+  the original native snapshot was not modified.
+- With Studio visible, final foreground screenshots in both phone orientations
+  showed the complete base, numbered slots, starter tower, moving zombies, shots,
+  and the compact HUD. Safe-area and text-fit checks passed in both orientations.
+  The mobile MCP mouse-injection attempt was rejected by CoreGUI and did not reach
+  the button; physical tapping remains part of user play review. The button's
+  desktop switching behavior was verified in prior phases and Phase 2 diagnostics.
+- Play was stopped and device simulation reset to default. Final read-only Edit
+  verification passed for all production sources and the complete clean map,
+  with no verification scripts or runtime combat objects left in the saved setup.
+
+All Phase 2 acceptance checks passed. Balance and prototype audio still need user
+play feedback. The user authorized committing and pushing this phase. Stop here;
+Phase 3 has not started.

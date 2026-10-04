@@ -27,14 +27,35 @@ replicated attributes guide the client, while the server session decides ownersh
 Future enemy/tower factories must assign their BaseParts to the groups exported by
 `CollisionGroups`. Characters cannot collide with one another or these objects;
 ground and the core remain solid. This prevents players from blocking the enemy
-route. `CoreHealthDepleted` is the agreed loss condition; actual combat and HP
-updates belong to Phase 2.
+route. `CoreHealthDepleted` is the agreed loss condition.
 
 Wave 0 is never a boss. Losing wave W > 0 restarts exactly
 `10 * floor((W - 1) / 10)`; losing wave 0 restarts 0. Winning advances exactly one
 wave. Recovery duration is configuration, not a start button. These helpers compute
-rules only; the Phase 2 wave controller must actually run the returned restart wave,
-clear combat state, and preserve earned Coins and merged towers.
+rules; `CombatRuntime` runs the exact returned restart wave after clearing combat
+state and restoring HP. Combat rollback keeps the tower instance and its metadata;
+earned Coins and merged-tower data will be managed separately in Phase 3.
+
+`CombatService` receives synchronous assignment/release callbacks from `PlotService`
+and owns one runtime per leased player. It steps active runtimes at 10 Hz, allowing
+at most three steps after a server stall. A runtime transitions through Spawning,
+Fighting, Recovery, and Stopped. Both the cleared-wave intermission and defeat
+pause use Recovery, distinguished by RecoveryReason. The next/restart wave is
+published during the pause and actually begins when its countdown finishes.
+
+Wave count is capped at 20 and simultaneous enemies at 12 per base. Remaining
+enemies means alive plus pending spawns; clearing the currently alive enemies alone
+cannot win a wave. Enemies move along the ordered route on the server and attack
+repeatedly at its end. Towers choose the furthest-progressed in-range enemy from
+that runtime only, with an ID tie-breaker, and apply hitscan damage on the server.
+Enemy IDs increase throughout a lease, so a removed ID cannot damage a later spawn.
+
+Plot attributes replicate wave, state, HP, alive/remaining counts, heavy-wave status,
+generation, and countdown for the HUD. `CombatEffects` is an outbound RemoteEvent
+sent to that plot's owner for tracers and sounds; no client damage handler is
+registered. The client caps tracers and Debris removes them after 0.08 seconds.
+Departure stops the runtime before releasing the plot, clears runtime objects and
+combat attributes, and gives a replacement a fresh wave-0 session and starter.
 
 Rejoin checkpoint fields are intentionally deferred until the Phase 5 decision in
 the implementation plan. No real save/load behavior is implied by this schema.

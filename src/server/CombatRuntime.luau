@@ -1,0 +1,198 @@
+--!strict
+-- One synchronous state machine per leased plot. No client damage or delayed callbacks.
+local Shared = game.ReplicatedStorage.ZombieMergeShared
+local Config = require(Shared.GameConfig)
+local Rules = require(Shared.CombatRules)
+local WaveRules = require(Shared.WaveRules)
+local Models = require(script.Parent.CombatModels)
+local CombatRuntime = {}
+CombatRuntime.__index = CombatRuntime
+
+local function positive(value: number)
+	assert(type(value) == "number" and value > 0 and value < math.huge, "value must be finite and positive")
+end
+
+function CombatRuntime.new(plot: Model, session, emit)
+	assert(session.PlotId == plot.Name and plot:GetAttribute("OwnerUserId") == session.OwnerUserId, "plot lease mismatch")
+	assert(#plot.Towers:GetChildren() == 0 and #plot.Enemies:GetChildren() == 0, "combat must start on a clean lease")
+	local waypoints = {}
+	for index = 1, Config.Plots.WaypointCount do
+		table.insert(waypoints, plot.Waypoints[string.format("%02d", index)].Position)
+	end
+	local self = setmetatable({ plot = plot, session = session, emit = emit or function() end,
+		waypoints = waypoints, enemies = {}, alive = 0, spawned = 0, generation = 0, nextId = 0,
+		spawnTimer = 0, fireTimer = 0, remainingTime = 0, reason = "", active = false }, CombatRuntime)
+	self.tower = Models.tower(plot, session.OwnerUserId)
+	self:_publish()
+	return self
+end
+
+function CombatRuntime:_publish()
+	local stats = self.stats
+	local fields = {
+		Wave = self.session.CurrentWave, WaveState = self.session.State,
+		Health = self.session.Health, MaxHealth = self.session.MaxHealth,
+		EnemiesRemaining = if self.active and self.session.State ~= "Recovery" then (if stats then stats.Count - self.spawned else 0) + self.alive else 0,
+		EnemiesAlive = self.alive, HeavyWave = if stats then stats.Heavy else false,
+		RecoveryReason = self.reason, CountdownSeconds = math.ceil(math.max(0, self.remainingTime)),
+		WaveGeneration = self.generation,
+	}
+	for key, value in fields do
+		if self.plot:GetAttribute(key) ~= value then self.plot:SetAttribute(key, value) end
+	end
+end
+
+function CombatRuntime:_clearEnemies()
+	for _, enemy in self.enemies do enemy.Model:Destroy() end
+	table.clear(self.enemies)
+	self.alive = 0
+	self.plot.Enemies:ClearAllChildren()
+	self.plot.Projectiles:ClearAllChildren()
+end
+
+function CombatRuntime:_begin(wave: number)
+	self.stats = Rules.wave(wave)
+	self.session.CurrentWave = wave
+	self.session.State = "Spawning"
+	self.generation += 1
+	self.spawned, self.spawnTimer, self.fireTimer = 0, 0, 0
+	self.reason, self.remainingTime = "", 0
+	self:_publish()
+	self.emit({ Kind = "WaveStarted", Wave = wave })
+end
+
+function CombatRuntime:start(wave: number?)
+	assert(not self.active, "combat is already running")
+	self.active = true
+	self:_begin(wave or self.session.CurrentWave)
+end
+
+function CombatRuntime:_recover(nextWave: number, reason: string)
+	self:_clearEnemies()
+	self.session.CurrentWave = nextWave
+	self.session.State = "Recovery"
+	self.reason = reason
+	self.remainingTime = if reason == "Defeated" then Config.Waves.RecoverySeconds else Config.Waves.IntermissionSeconds
+	self:_publish()
+	self.emit({ Kind = "Reset", Reason = reason, Wave = nextWave })
+end
+
+function CombatRuntime:damageBase(amount: number): boolean
+	positive(amount)
+	if not self.active or self.session.State == "Recovery" then return false end
+	self.session.Health = math.max(0, self.session.Health - amount)
+	self.emit({ Kind = "BaseHit", Position = self.plot.Core.Position })
+	if self.session.Health == 0 then
+		local failed = self.session.CurrentWave
+		self.plot:SetAttribute("LastFailedWave", failed)
+		self.session.Health = self.session.MaxHealth
+		self:_recover(WaveRules.restartWave(failed), "Defeated")
+	else self:_publish() end
+	return true
+end
+
+function CombatRuntime:damageEnemy(id: number, amount: number): boolean
+	positive(amount)
+	local enemy = self.enemies[id]
+	if not self.active or not enemy then return false end
+	enemy.Health = math.max(0, enemy.Health - amount)
+	if enemy.Health == 0 then
+		self.enemies[id] = nil
+		self.alive -= 1
+		enemy.Model:Destroy()
+	else enemy.Model:SetAttribute("Health", enemy.Health) end
+	self:_publish()
+	return true
+end
+
+function CombatRuntime:_spawn()
+	self.nextId += 1
+	local id = self.nextId
+	local model = Models.enemy(self.plot, id, self.generation, self.stats)
+	local position = self.waypoints[1]
+	model:PivotTo(CFrame.lookAt(position, self.waypoints[2]))
+	self.enemies[id] = { Id = id, Model = model, Health = self.stats.Health, Position = position,
+		NextWaypoint = 2, Progress = 0, AttackTimer = 0 }
+	self.alive += 1
+	self.spawned += 1
+end
+
+function CombatRuntime:_move(enemy, dt: number)
+	local budget = self.stats.Speed * dt
+	while budget > 0 and enemy.NextWaypoint <= #self.waypoints do
+		local target = self.waypoints[enemy.NextWaypoint]
+		local delta = target - enemy.Position
+		local distance = delta.Magnitude
+		local movement = math.min(distance, budget)
+		if distance > 0 then enemy.Position += delta.Unit * movement end
+		enemy.Progress += movement
+		budget -= movement
+		if movement >= distance then enemy.NextWaypoint += 1 end
+	end
+	local target = if enemy.NextWaypoint <= #self.waypoints then self.waypoints[enemy.NextWaypoint] else self.plot.Core.Position
+	target = Vector3.new(target.X, enemy.Position.Y, target.Z)
+	if (target - enemy.Position).Magnitude > 0 then enemy.Model:PivotTo(CFrame.lookAt(enemy.Position, target)) end
+	if enemy.NextWaypoint > #self.waypoints then
+		enemy.AttackTimer += dt
+		if enemy.AttackTimer >= Config.Combat.CoreAttackInterval then
+			enemy.AttackTimer -= Config.Combat.CoreAttackInterval
+			self:damageBase(self.stats.CoreDamage)
+		end
+	end
+end
+
+function CombatRuntime:_fire(dt: number)
+	self.fireTimer = math.max(0, self.fireTimer - dt)
+	if self.fireTimer > 0 or self.tower.Parent ~= self.plot.Towers then return end
+	local position = self.tower:GetPivot().Position
+	local target = nil
+	for _, enemy in self.enemies do
+		local delta = enemy.Position - position
+		if Vector2.new(delta.X, delta.Z).Magnitude <= Config.Combat.TowerRange
+			and (not target or enemy.Progress > target.Progress or (enemy.Progress == target.Progress and enemy.Id < target.Id)) then
+			target = enemy
+		end
+	end
+	if not target then return end
+	local aim = Vector3.new(target.Position.X, position.Y, target.Position.Z)
+	if (aim - position).Magnitude > 0 then self.tower:PivotTo(CFrame.lookAt(position, aim)) end
+	self.fireTimer = Config.Combat.TowerFireInterval
+	self.emit({ Kind = "Shot", From = self.tower.Muzzle.Position, To = target.Position + Vector3.new(0, 2.5, 0) })
+	self:damageEnemy(target.Id, Config.Combat.TowerDamage)
+end
+
+function CombatRuntime:step(dt: number)
+	positive(dt)
+	if not self.active then return end
+	if self.session.State == "Recovery" then
+		self.remainingTime -= dt
+		if self.remainingTime <= 0 then self:_begin(self.session.CurrentWave) else self:_publish() end
+		return
+	end
+	if self.session.Health <= 0 then self:damageBase(1); return end
+	self.spawnTimer -= dt
+	while self.spawned < self.stats.Count and self.alive < Config.Combat.MaxAlive and self.spawnTimer <= 0 do
+		self:_spawn()
+		self.spawnTimer += Config.Waves.SpawnInterval
+	end
+	if self.spawned == self.stats.Count then self.session.State = "Fighting" end
+	for _, enemy in self.enemies do
+		self:_move(enemy, dt)
+		if self.session.State == "Recovery" then return end
+	end
+	self:_fire(dt)
+	if self.spawned == self.stats.Count and self.alive == 0 then
+		self:_recover(WaveRules.nextWave(self.session.CurrentWave), "Cleared")
+	else self:_publish() end
+end
+
+function CombatRuntime:stop()
+	self.active = false
+	self:_clearEnemies()
+	self.session.State = "Stopped"
+	self.reason, self.remainingTime = "", 0
+	self:_publish()
+	self.emit({ Kind = "Reset", Reason = "Stopped" })
+end
+
+return CombatRuntime

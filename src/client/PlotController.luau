@@ -57,7 +57,7 @@ function PlotController.start()
 	local toggle = Instance.new("TextButton")
 	toggle.Name = "CameraToggle"
 	toggle.AnchorPoint = Vector2.new(1, 0.5)
-	toggle.Position = UDim2.new(1, -12, 0.5, 0)
+	toggle.Position = UDim2.new(1, -12, 0, 32)
 	toggle.Size = UDim2.fromOffset(80, 48)
 	toggle.BackgroundColor3 = Config.Palette.Accent
 	toggle.TextColor3 = Config.Palette.Lane
@@ -136,6 +136,7 @@ function PlotController.start()
 		if camera and frame and plot and overview then
 			camera.CameraType = Enum.CameraType.Scriptable
 			camera.CFrame = frame
+			camera.Focus = CFrame.new(plot:GetAttribute("Origin") + Vector3.new(0, Config.Plots.GroundTop + 2, 0))
 		end
 	end)
 	refresh()

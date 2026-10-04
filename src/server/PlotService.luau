@@ -14,6 +14,7 @@ local sessions = {}
 local connections: { [number]: { RBXScriptConnection } } = {}
 local characterConnections: { [number]: RBXScriptConnection } = {}
 local waiting: { Player } = {}
+local lifecycle = {}
 
 local function label(plot: Model, text: string)
 	plot.PlayerSpawn.OwnerLabel.Text.Text = text
@@ -57,6 +58,7 @@ local function claim(player: Player): boolean
 	player:SetAttribute("PlotStatus", "Ready")
 	-- Set PlotId last so the client sees an already initialized assignment.
 	player:SetAttribute("PlotId", id)
+	if lifecycle.Assigned then lifecycle.Assigned(player, plot, session) end
 	if player.Character then task.spawn(prepareCharacter, player, player.Character) end
 	return true
 end
@@ -82,6 +84,7 @@ local function removePlayer(player: Player)
 	connections[player.UserId] = nil
 	if characterConnections[player.UserId] then characterConnections[player.UserId]:Disconnect() end
 	characterConnections[player.UserId] = nil
+	if lifecycle.Releasing then lifecycle.Releasing(player) end
 	sessions[player.UserId] = nil
 	local id = allocator:release(player.UserId)
 	if not id then return end
@@ -93,6 +96,10 @@ local function removePlayer(player: Player)
 	plot:SetAttribute("OwnerName", nil)
 	plot:SetAttribute("Health", Config.Base.MaxHealth)
 	plot:SetAttribute("MaxHealth", Config.Base.MaxHealth)
+	for _, attribute in { "Wave", "WaveState", "EnemiesRemaining", "EnemiesAlive", "HeavyWave",
+		"RecoveryReason", "CountdownSeconds", "WaveGeneration", "LastFailedWave" } do
+		plot:SetAttribute(attribute, nil)
+	end
 	label(plot, string.upper(id) .. " · AVAILABLE")
 	-- The allocator has already released the lease; the next queued claim is atomic.
 	while #waiting > 0 do
@@ -116,8 +123,9 @@ function PlotService.ownsSlot(player: Player, slot: Instance): boolean
 		and plot:GetAttribute("OwnerUserId") == player.UserId
 end
 
-function PlotService.start(map: Model)
+function PlotService.start(map: Model, handlers)
 	assert(not started, "PlotService is already running")
+	lifecycle = handlers or {}
 	local ids = {}
 	for index = 1, Config.Plots.Count do
 		local id = string.format("plot-%02d", index)

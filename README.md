@@ -2,10 +2,10 @@
 
 Game development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Implementation proceeds one phase at a time.
 
-Phase 1 implements four private graybox bases, twelve numbered slots per base,
-an enemy route, server-owned plot allocation and cleanup, and a mobile-safe base
-overview with a walking-camera toggle. See [phase notes](docs/phase-notes.md)
-for verification and snapshot status. Stop for code review before Phase 2.
+Phase 2 adds a starter machine-gun tower, server-simulated zombies, automatic waves,
+heavy decade waves, defeat recovery, and a compact wave/HP/enemy HUD to the four
+private graybox bases. See [phase notes](docs/phase-notes.md) for verification and
+snapshot status. Phase 3 has not started.
 
 ## Build and sync game code
 
@@ -23,21 +23,31 @@ powershell -NoProfile -File .\tools\build.ps1 -Tests
 python .\tools\verify-build.py
 ```
 
-Outputs are `build/phase-1.rbxlx` and `build/phase-1-tests.rbxlx`. The server generates
+Outputs are `build/phase-2.rbxlx` and `build/phase-2-tests.rbxlx`. The server generates
 the graybox map at startup; saved Studio map snapshots belong in `places/`.
 Tests are excluded from the normal build. Play in the test place should print
-foundation startup messages and both Phase 0 and Phase 1 verification results.
-The normal Play test covers a spawned player and a humanoid walking the route.
-For the real multiplayer lifecycle test, execute this in Studio MCP Edit mode:
+foundation startup messages and Phase 0, Phase 1, and Phase 2 verification results.
+Allow approximately 30 seconds for the live automatic-wave test. The normal test
+also verifies a humanoid walking the route and isolated combat simulations.
+For the real multiplayer combat lifecycle test, execute this in Studio MCP Edit mode:
 
 ```lua
 return game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, {
-    Phase = "Phase1Multiplayer"
+    Phase = "Phase2Multiplayer"
 })
 ```
 
-Use the test place only: this test intentionally disconnects its first test player
-and adds a replacement to verify release, cleanup, and reuse.
+Use the test place only: this test forces losses in the first player's base, then
+disconnects that test player and adds a replacement to verify cleanup and reuse.
+The Phase 1 lifecycle test remains available with `Phase = "Phase1Multiplayer"`.
+
+Press Play in the normal game to try combat. Your base receives one machine-gun
+tower in slot 05 and starts wave 0 automatically. `LEFT` includes enemies still
+waiting to spawn. Cleared waves advance after two seconds; defeat restores core HP
+and starts the exact rollback wave after three seconds. Heavy waves are marked in
+the HUD and use larger orange zombies. The Walk button switches camera mode.
+Balance values are provisional. Coins, tower purchasing/merging, guns, and save/load
+are later phases; the Phase 2 starter does not become stronger during repeated runs.
 
 For continuous sync, install the matching Studio plugin using
 `.\.tools\rojo-7.7.1\rojo.exe plugin install`, restart Studio, run
@@ -61,8 +71,8 @@ require(game.ServerScriptService.ZombieMergeServer.Graybox).build()
 ```
 
 Reopen Studio after changing a module already required in Edit mode, because
-Studio caches required modules. After a test import, remove both
-`ServerScriptService.Phase0Verification` and `Phase1Verification` before saving
+Studio caches required modules. After a test import, remove
+`ServerScriptService.Phase0Verification`, `Phase1Verification`, and `Phase2Verification` before saving
 a production snapshot. Avoid running both sync approaches concurrently.
 
 This workspace uses Roblox Studio's official built-in MCP server. No third-party Roblox plugin, Node package, or API key is needed for the MCP connection itself.

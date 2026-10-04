@@ -2,12 +2,35 @@
 
 -- Balance values are provisional until the relevant phase is reviewed.
 return table.freeze({
-	FoundationRevision = "phase-1-v1",
+	FoundationRevision = "phase-2-v1",
 	Waves = table.freeze({
 		InitialWave = 0,
 		BlockSize = 10,
 		RecoverySeconds = 3,
 		IntermissionSeconds = 2,
+		SpawnInterval = 1.1,
+		StartingCount = 3,
+		MaxCount = 20,
+		HeavyExtraCount = 2,
+	}),
+	Combat = table.freeze({
+		TickSeconds = 0.1,
+		MaxAlive = 12,
+		EnemyHealth = 18,
+		HealthPerWave = 0.12,
+		HeavyHealthMultiplier = 3,
+		EnemySpeed = 6,
+		SpeedPerWave = 0.08,
+		MaxSpeedBonus = 3,
+		CoreDamage = 12,
+		CoreAttackInterval = 1,
+		HeavyDamageMultiplier = 2,
+		TowerSlot = 5,
+		TowerRange = 32,
+		TowerDamage = 12,
+		TowerFireInterval = 0.35,
+		TracerLifetime = 0.08,
+		MaxLocalTracers = 12,
 	}),
 	Base = table.freeze({
 		MaxHealth = 100,
