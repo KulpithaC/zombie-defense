@@ -46,7 +46,7 @@ check(second.Coins == Config.Progression.StartingCoins, "coins leaked across pla
 check(second.HighestClearedWave == -1, "clear milestone leaked across players")
 check(next(second.Towers) == nil, "towers leaked across players")
 check(second.Upgrades.WeaponLevel == Config.Progression.StartingWeaponLevel, "upgrades leaked across players")
-local allowed: { [string]: boolean } = { SchemaVersion = true, Coins = true, HighestClearedWave = true, Towers = true, Upgrades = true }
+local allowed: { [string]: boolean } = { SchemaVersion = true, Coins = true, HighestClearedWave = true, ResumeWave = true, Towers = true, Upgrades = true }
 for key in first do
 	check(allowed[key] == true, "runtime field in saved data: " .. key)
 end

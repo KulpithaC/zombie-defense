@@ -7,21 +7,29 @@ local PlayerData = require(script.Parent.PlayerData)
 local TowerBoard = {}
 TowerBoard.__index = TowerBoard
 
-function TowerBoard.new(plot, owner)
+function TowerBoard.new(plot, owner, data)
 	local self = setmetatable({
-		plot = plot, owner = owner, data = PlayerData.create(), live = {}, slots = {}, sequence = 0,
+		plot = plot, owner = owner, data = data or PlayerData.create(), live = {}, slots = {}, sequence = 0,
 	}, TowerBoard)
-	self:_add("MachineGun", 1, Config.Combat.TowerSlot)
+	if next(self.data.Towers) == nil then
+		self:_add("MachineGun", 1, Config.Combat.TowerSlot)
+	else
+		for id, tower in self.data.Towers do self:_mount(id, tower) end
+	end
 	return self
 end
 
 function TowerBoard:_add(kind, level, slot)
 	local id = HttpService:GenerateGUID(false)
 	local tower = { Kind = kind, Level = level, Slot = slot }
-	local model = Models.tower(self.plot, self.owner, id, tower)
 	self.data.Towers[id] = tower
-	self.live[id] = { Model = model, Timer = 0, Kind = kind, Level = level, Stats = Rules.tower(kind, level) }
-	self.slots[slot] = id
+	return self:_mount(id, tower)
+end
+
+function TowerBoard:_mount(id, tower)
+	local model = Models.tower(self.plot, self.owner, id, tower)
+	self.live[id] = { Model = model, Timer = 0, Kind = tower.Kind, Level = tower.Level, Stats = Rules.tower(tower.Kind, tower.Level) }
+	self.slots[tower.Slot] = id
 	return model
 end
 

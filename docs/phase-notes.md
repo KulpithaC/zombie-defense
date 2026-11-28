@@ -300,3 +300,47 @@ resistance window for each boss.
 
 Phase 4 is ready for playtest. Phase 5 covers persistent profiles and
 multiplayer verification.
+
+## Phase 5 — Persistent profiles and multiplayer
+
+A plot is assigned after a valid profile session loads. Coins, tower IDs,
+types, levels and slots, upgrade levels, and the highest cleared wave are
+stored together. The direct-buy unlock derives from the highest clear.
+Clearing a decade boss advances the resume checkpoint to that decade.
+Defeat records the rollback wave independently of the all-time record.
+Rejoin starts a fresh wave at the checkpoint with full base HP.
+
+ProfileStore owns autosave and shutdown handling. Studio uses its separate
+mock store. The Studio-only compatibility patch forwards cancellation
+options through the pinned mock method. See [dependencies](dependencies.md)
+for the upstream version and license.
+
+### Verification
+
+- Studio MCP Solo Play passed Phase 0 (416 checks), Phase 1 (412), Phase 2
+  (93), and the Phase 3–5 fixtures. Phase 5 bought, merged and moved a
+  tower, reopened its stored profile, remounted the same ID and level
+  in the saved slot, and restored Coins and weapon upgrade. A rollback
+  lowered the resume wave while preserving the highest clear.
+- A cancelled mock load returned no profile and left the stored Coins
+  and tower unchanged. A second concurrent load of an active mock key
+  was rejected. A malformed legacy payload was rejected without replacing
+  its contents. Schema 1 migrated to checkpoint 0.
+- Studio MCP `ExecuteMultiplayerTestAsync` with two players returned
+  `passed: true`. It verified separate profiles and bases, rapid release and
+  reopening of the same player's profile, and a real player departure
+  that saved the correct balance and purchase without affecting the
+  other player.
+- Rojo verified 23 production and 29 test script sources. The local
+  production snapshot was checked in Studio before saving and contains
+  four plots, 48 slots, 20 waypoints, and empty runtime folders.
+- Studio mock data lives in one test server. Actual DataStore persistence,
+  autosave on a published server, and cross-server handoff require a
+  published test experience with real DataStore access.
+
+### Snapshots
+
+- [Before](../places/phase-5-before.rbxl) matches the Phase 4 after-place.
+  SHA-256 `A64379444EE5EDFBFB6361771244B10C455738B4861D1695E5C2634FA8517BB9`.
+- [After](../places/phase-5-after.rbxl) was saved locally through Studio MCP.
+  SHA-256 `DD24195A2981E8D0C7A30B1C9B4F4FC04665FA1A646CC179E624FBED4F7D0B46`.

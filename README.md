@@ -2,7 +2,7 @@
 
 Game development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Implementation proceeds one phase at a time.
 
-Phase 4 is ready for playtesting. Open [phase-4-after.rbxl](places/phase-4-after.rbxl)
+Phase 5 is ready for playtesting. Open [phase-5-after.rbxl](places/phase-5-after.rbxl)
 in Studio and press Play. See the [phase notes](docs/phase-notes.md) for test results.
 
 ## Build and sync game code
@@ -21,10 +21,10 @@ powershell -NoProfile -File .\tools\build.ps1 -Tests
 python .\tools\verify-build.py
 ```
 
-Outputs are `build/phase-4.rbxlx` and `build/phase-4-tests.rbxlx`. The server generates
+Outputs are `build/phase-5.rbxlx` and `build/phase-5-tests.rbxlx`. The server generates
 the graybox map at startup; saved Studio map snapshots belong in `places/`.
 Tests are excluded from the normal build. Play in the test place should print
-foundation startup messages and Phase 0 through Phase 4 verification results.
+foundation startup messages and Phase 0 through Phase 5 verification results.
 Allow approximately 30 seconds for the live automatic-wave test. The normal test
 also verifies a humanoid walking the route and isolated combat simulations.
 For the real multiplayer combat lifecycle test, execute this in Studio MCP Edit mode:
@@ -56,8 +56,20 @@ through level 5.
 
 Standard and runner kills earn 10 Coins, tanks earn 20, and bosses earn 80.
 Clear wave 9 to unlock direct level 3 purchases. Use the shop's level button
-to switch between levels 1 and 3. The unlock, Coins, and towers carry through
-defeat in the current session. Player guns and save/load are later features.
+to switch between levels 1 and 3. The unlock, Coins, and towers carry through defeat and are saved in one
+profile. Rejoining starts at the saved decade checkpoint with full base HP and a
+fresh enemy wave. Studio uses an in-memory ProfileStore mock. To test profile
+round trips and two-player isolation in Studio, open the verification place
+and execute this in Edit mode via MCP:
+
+```lua
+return game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, {
+    Phase = "Phase5Multiplayer"
+})
+```
+
+The Studio mock shares data across profile sessions in a single test server.
+Published servers use the live DataStore.
 
 For continuous sync, install the matching Studio plugin using
 `.\.tools\rojo-7.7.1\rojo.exe plugin install`, restart Studio, run
@@ -82,7 +94,7 @@ require(game.ServerScriptService.ZombieMergeServer.Graybox).build()
 
 Reopen Studio after changing a module already required in Edit mode, because
 Studio caches required modules. After a test import, remove
-`ServerScriptService.Phase0Verification` through `Phase4Verification` before saving
+`ServerScriptService.Phase0Verification` through `Phase5Verification` before saving
 a production snapshot. Avoid running both sync approaches concurrently.
 
 This workspace uses Roblox Studio's official built-in MCP server. No third-party Roblox plugin, Node package, or API key is needed for the MCP connection itself.

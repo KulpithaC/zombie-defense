@@ -18,7 +18,7 @@ local function positive(value: number)
 	assert(type(value) == "number" and value > 0 and value < math.huge, "value must be finite and positive")
 end
 
-function CombatRuntime.new(plot: Model, session, emit)
+function CombatRuntime.new(plot: Model, session, emit, data)
 	assert(session.PlotId == plot.Name and plot:GetAttribute("OwnerUserId") == session.OwnerUserId, "plot lease mismatch")
 	assert(#plot.Towers:GetChildren() == 0 and #plot.Enemies:GetChildren() == 0, "combat must start on a clean lease")
 	local waypoints = {}
@@ -28,7 +28,7 @@ function CombatRuntime.new(plot: Model, session, emit)
 	local self = setmetatable({ plot = plot, session = session, emit = emit or function() end,
 		waypoints = waypoints, enemies = {}, alive = 0, spawned = 0, generation = 0, nextId = 0,
 		spawnTimer = 0, remainingTime = 0, reason = "", active = false }, CombatRuntime)
-	self.board = TowerBoard.new(plot, session.OwnerUserId)
+	self.board = TowerBoard.new(plot, session.OwnerUserId, data)
 	self:_publish()
 	return self
 end
@@ -95,7 +95,8 @@ function CombatRuntime:damageBase(amount: number): boolean
 		local failed = self.session.CurrentWave
 		self.plot:SetAttribute("LastFailedWave", failed)
 		self.session.Health = self.session.MaxHealth
-		self:_recover(WaveRules.restartWave(failed), "Defeated")
+		self.board.data.ResumeWave = WaveRules.restartWave(failed)
+		self:_recover(self.board.data.ResumeWave, "Defeated")
 	else self:_publish() end
 	return true
 end
@@ -218,6 +219,7 @@ function CombatRuntime:step(dt: number)
 	end
 	for _, tower in self.board.live do self:_fire(tower, dt) end
 	if self.spawned == self.stats.Count and self.alive == 0 then
+		if self.stats.Heavy then self.board.data.ResumeWave = self.session.CurrentWave end
 		self.board.data.HighestClearedWave = math.max(self.board.data.HighestClearedWave or -1, self.session.CurrentWave)
 		self:_recover(WaveRules.nextWave(self.session.CurrentWave), "Cleared")
 	else self:_publish() end

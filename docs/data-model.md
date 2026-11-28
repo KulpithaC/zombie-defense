@@ -7,11 +7,11 @@ must derive the owner from the `Player` supplied by Roblox and verify the reques
 tower belongs to that player's active profile.
 
 `PlayerData.create()` returns independent, JSON-compatible tables: schema version,
-Coins, the highest cleared wave, a dictionary keyed by permanent tower IDs, and
-base/weapon upgrade levels. A missing highest-cleared milestone is treated as -1.
+Coins, the highest cleared wave, the resume checkpoint, a dictionary keyed by
+permanent tower IDs, and base/weapon upgrade levels.
 Tower records contain kind, level, and the local placement slot. Physical instances,
 plot IDs, enemy state, projectiles, wave state, and combat HP stay outside the saved
-data. Actual schema validation and migrations are Phase 5 work.
+data. Schema 1 migrates with an initial checkpoint of 0 and preserves its highest-clear record. Invalid or unknown schemas are rejected before gameplay.
 
 `BaseSession.create(userId)` defines temporary ownership, plot assignment, wave,
 state, and HP. It begins at wave 0 in `Stopped`, without allocating a plot or starting
@@ -58,5 +58,15 @@ registered. The client caps tracers and Debris removes them after 0.08 seconds.
 Departure stops the runtime before releasing the plot, clears runtime objects and
 combat attributes, and gives a replacement a fresh wave-0 session and starter.
 
-Rejoin checkpoint fields are intentionally deferred until the Phase 5 decision in
-the implementation plan. No real save/load behavior is implied by this schema.
+Passing a decade boss stores that decade as `ResumeWave`. Defeat stores the
+computed restart wave, which can lower the checkpoint independently from
+`HighestClearedWave`. On rejoin, restart at the checkpoint itself with full
+base HP and a fresh wave.
+
+`ProfileService` loads the profile before plot assignment and uses its actual
+data table for Coins, tower mutations and wave progress. The combat tick and
+tower remote require the same active profile. The pinned ProfileStore owns
+session locks, autosaves and shutdown flushing. Leaving releases the plot and
+ends the profile session. A rapid local rejoin waits for the previous stored
+session to release. Live servers require DataStore access. Studio tests use
+a separate in-memory mock.

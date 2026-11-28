@@ -12,12 +12,11 @@ commit: `45c9847cbcf1fc260369c50eb335aba7c35aecdd`.
 Source: https://github.com/MadStudioRoblox/ProfileStore/tree/45c9847cbcf1fc260369c50eb335aba7c35aecdd
 Documentation: https://madstudioroblox.github.io/ProfileStore/
 
-The reviewed module provides session locking, `New`, `StartSessionAsync`, `Reconcile`,
-`EndSession`, and `Mock`; its data requirements match our plain tables and persistent
-tower ID dictionary. Integration must cancel loads on player departure, release
-sessions on exit, and reject mutations after session loss. This phase does not import
-or require the module, start profile sessions, or access DataStores. Live persistence
-compatibility and failure handling remain Phase 5 acceptance checks.
+Phase 5 vendors the module in `src/server/ProfileStore.luau` with original notices
+and [the full Apache-2.0 license](ProfileStore-LICENSE.txt). Source blob before the
+local patch was `5b196af86a1eafa2ad5e94ef9398c483e87704ed`. The local patch forwards
+the optional cancellation parameter through `.Mock:StartSessionAsync`. Production
+uses the live store and Studio uses a dedicated mock namespace.
 
 Wally, StyLua, and a language server are deferred until needed. No runtime framework
 or external asset dependency is introduced in Phase 0.

@@ -1,6 +1,6 @@
 # Implementation plan: Persistent Zombie Merge Defense
 
-สถานะ: Phase 3 review passed. Phase 4 ready for playtest. See docs/phase-notes.md for verification and snapshots.
+สถานะ: Phase 5 implemented and verified in Studio with mock profiles. See docs/phase-notes.md.
 
 ชื่อด้านบนเป็นชื่อทำงาน ยังไม่ได้เลือกชื่อเกมจริง
 

@@ -4,13 +4,15 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.ZombieMergeShared
 local Config = require(Shared.GameConfig)
 local PlotService = require(script.Parent.PlotService)
+local Profiles = require(script.Parent.ProfileService)
 local Runtime = require(script.Parent.CombatRuntime)
 local CombatService = {}
 local active = {}
 local started = false
 
 function CombatService.getRuntime(player: Player)
-	return active[player.UserId]
+	local lease = active[player.UserId]
+	return if lease and lease.Player == player then lease.Runtime else nil
 end
 
 function CombatService.start(map: Model)
@@ -20,26 +22,29 @@ function CombatService.start(map: Model)
 	if effects then assert(effects:IsA("RemoteEvent"), "CombatEffects namespace conflict")
 	else effects = Instance.new("RemoteEvent"); effects.Name = "CombatEffects"; effects.Parent = Shared end
 	PlotService.start(map, {
-		Assigned = function(player, plot, session)
+		Load = Profiles.load,
+		Data = Profiles.get,
+		Assigned = function(player, plot, session, data)
 			local runtime = Runtime.new(plot, session, function(packet)
 				if player.Parent == Players and plot:GetAttribute("OwnerUserId") == player.UserId then
 					packet.PlotId = plot.Name
 					effects:FireClient(player, packet)
 				end
-			end)
-			active[player.UserId] = runtime
-			runtime:start()
+			end, data)
+			active[player.UserId] = { Runtime = runtime, Player = player }
+			runtime:start(data.ResumeWave)
 		end,
 		Releasing = function(player)
-			local runtime = active[player.UserId]
+			local runtime = CombatService.getRuntime(player)
 			if runtime then runtime:stop(); active[player.UserId] = nil end
+			Profiles.release(player)
 		end,
 	})
 	local requests = Instance.new("RemoteFunction")
 	requests.Name = "TowerRequest"
 	requests.OnServerInvoke = function(player, sequence, action, slot, source, expected, buyLevel)
-		local runtime = active[player.UserId]
-		if not runtime or not runtime.active or runtime.plot:GetAttribute("OwnerUserId") ~= player.UserId then
+		local runtime = CombatService.getRuntime(player)
+		if not runtime or Profiles.get(player) ~= runtime.board.data or not runtime.active or runtime.plot:GetAttribute("OwnerUserId") ~= player.UserId then
 			return false, "Base unavailable", 0
 		end
 		local ok, message = runtime.board:request(sequence, action, slot, source, expected, buyLevel)
@@ -53,7 +58,11 @@ function CombatService.start(map: Model)
 		accumulated = math.min(accumulated + dt, Config.Combat.TickSeconds * 3)
 		while accumulated >= Config.Combat.TickSeconds do
 			accumulated -= Config.Combat.TickSeconds
-			for _, runtime in active do runtime:step(Config.Combat.TickSeconds) end
+			for _, lease in active do
+				if Profiles.get(lease.Player) == lease.Runtime.board.data then
+					lease.Runtime:step(Config.Combat.TickSeconds)
+				end
+			end
 		end
 	end)
 	Shared:SetAttribute("CombatReady", true)

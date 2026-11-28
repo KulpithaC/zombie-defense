@@ -43,6 +43,8 @@ local function prepareCharacter(player: Player, character: Model)
 end
 
 local function claim(player: Player): boolean
+	local data = if lifecycle.Data then lifecycle.Data(player) else nil
+	if lifecycle.Data and not data then return false end
 	local id = allocator:claim(player.UserId)
 	if not id then return false end
 	local plot = plots[id]
@@ -56,9 +58,9 @@ local function claim(player: Player): boolean
 	label(plot, string.upper(id) .. " · " .. player.DisplayName)
 	player.RespawnLocation = plot.PlayerSpawn
 	player:SetAttribute("PlotStatus", "Ready")
+	if lifecycle.Assigned then lifecycle.Assigned(player, plot, session, data) end
 	-- Set PlotId last so the client sees an already initialized assignment.
 	player:SetAttribute("PlotId", id)
-	if lifecycle.Assigned then lifecycle.Assigned(player, plot, session) end
 	if player.Character then task.spawn(prepareCharacter, player, player.Character) end
 	return true
 end
@@ -68,11 +70,21 @@ local function addPlayer(player: Player)
 	connections[player.UserId] = {
 		player.CharacterAdded:Connect(function(character) prepareCharacter(player, character) end),
 	}
-	if not claim(player) then
-		table.insert(waiting, player)
-		player:SetAttribute("PlotStatus", "Waiting")
-		player:SetAttribute("PlotId", nil)
-		if player.Character then task.spawn(prepareCharacter, player, player.Character) end
+	local registration = connections[player.UserId]
+	local function assign()
+		if lifecycle.Load and not lifecycle.Load(player) then return end
+		if player.Parent ~= Players or connections[player.UserId] ~= registration then return end
+		if not claim(player) then
+			table.insert(waiting, player)
+			player:SetAttribute("PlotStatus", "Waiting")
+			if player.Character then task.spawn(prepareCharacter, player, player.Character) end
+		end
+	end
+	if lifecycle.Load then
+		player:SetAttribute("PlotStatus", "Loading")
+		task.spawn(assign)
+	else
+		assign()
 	end
 end
 

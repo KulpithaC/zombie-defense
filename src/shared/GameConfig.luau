@@ -2,7 +2,7 @@
 
 -- Balance values are provisional until the relevant phase is reviewed.
 return table.freeze({
-	FoundationRevision = "phase-4-v1",
+	FoundationRevision = "phase-5-v1",
 	Waves = table.freeze({
 		InitialWave = 0,
 		BlockSize = 10,
