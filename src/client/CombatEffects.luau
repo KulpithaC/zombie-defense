@@ -94,6 +94,26 @@ function CombatEffects.start()
 	local lastCoreHit = 0
 	player:GetAttributeChangedSignal("PlotId"):Connect(clear)
 	local function render(packet)
+		if packet.Kind == "BreachAlarm" then
+			local map = workspace:FindFirstChild("ZombieDefenseMap")
+			local plots = map and map:FindFirstChild("Plots")
+			local plot = plots and plots:FindFirstChild(player:GetAttribute("PlotId"))
+			local details = plot and plot:FindFirstChild("SectorDetails")
+			if details then
+				for _, signal in details:GetChildren() do
+					if signal.Name == "GateSignal" and signal:IsA("BasePart") then
+						TweenService:Create(signal, TweenInfo.new(0.24, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 5, true),
+							{ Color = Color3.fromRGB(255, 42, 26) }):Play()
+					end
+				end
+				local gate = details:FindFirstChild("BreachHeader")
+				if gate and gate:IsA("BasePart") then
+					marker(markers, "BreachAlarm", gate.Position, Config.Palette.Danger, "BOSS INCOMING")
+				end
+				hit(0.64)
+			end
+			return
+		end
 		if packet.Kind == "Reset" then
 			shots:ClearAllChildren()
 			if packet.Reason == "Stopped" then clear() end

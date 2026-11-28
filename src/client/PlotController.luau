@@ -68,7 +68,7 @@ function PlotController.start()
 	buttonCorner.CornerRadius = UDim.new(0, 8)
 	buttonCorner.Parent = toggle
 	local highlight = Instance.new("Highlight")
-	highlight.Name = "OwnPlotOutline"
+	highlight.Name = "OwnCoreOutline"
 	highlight.FillTransparency = 1
 	highlight.OutlineColor = Config.Palette.Accent
 	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
@@ -101,11 +101,11 @@ function PlotController.start()
 	local function refresh()
 		local id = player:GetAttribute("PlotId")
 		plot = if type(id) == "string" then map.Plots:FindFirstChild(id) else nil
-		highlight.Adornee = plot
+		highlight.Adornee = plot and plot:FindFirstChild("Core")
 		toggle.Visible = plot ~= nil
 		if plot then
 			title.Text = "YOUR BASE · " .. string.sub(id, -2)
-			hint.Text = string.format("%d slots · Orange = enemy lane", Config.Placement.Rows * Config.Placement.Columns)
+			hint.Text = "Defend the core from the breach"
 		else
 			title.Text = "WAITING FOR A BASE"
 			hint.Text = "A base will open automatically"

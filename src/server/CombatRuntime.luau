@@ -14,6 +14,11 @@ local function horizontalDistance(a: Vector3, b: Vector3): number
 	return Vector2.new(delta.X, delta.Z).Magnitude
 end
 
+local function approachPosition(waypoints, enemy): Vector3
+	local target = waypoints[enemy.NextWaypoint]
+	return if enemy.NextWaypoint > Config.Plots.VisibleWaypoint then target + enemy.RouteOffset else target
+end
+
 local function positive(value: number)
 	assert(type(value) == "number" and value > 0 and value < math.huge, "value must be finite and positive")
 end
@@ -67,6 +72,7 @@ function CombatRuntime:_begin(wave: number)
 	for _, tower in self.board.live do tower.Timer = 0 end
 	self.reason, self.remainingTime = "", 0
 	self:_publish()
+	if self.stats.Heavy then self.emit({ Kind = "BreachAlarm" }) end
 	self.emit({ Kind = "WaveStarted", Wave = wave })
 end
 
@@ -123,11 +129,16 @@ function CombatRuntime:_spawn()
 	local id = self.nextId
 	local stats = Rules.enemy(self.session.CurrentWave, self.spawned + 1, self.stats)
 	local model = Models.enemy(self.plot, id, self.generation, stats)
+	local exit = Config.Plots.VisibleWaypoint
+	local offsets = Config.Plots.FormationOffsets
+	local offset = if stats.Kind == "Boss" then 0 else offsets[self.spawned % #offsets + 1]
+	local sideways = (self.waypoints[exit + 1] - self.waypoints[exit]).Unit:Cross(Vector3.yAxis)
+	local routeOffset = sideways * offset
 	local position = self.waypoints[1]
 	model:PivotTo(CFrame.lookAt(position, self.waypoints[2]))
 	self.enemies[id] = { Id = id, Model = model, Health = stats.Health, Position = position, Stats = stats,
 		SlowRemaining = 0, SlowCooldown = 0,
-		NextWaypoint = 2, Progress = 0, AttackTimer = 0 }
+		NextWaypoint = 2, RouteOffset = routeOffset, Progress = 0, AttackTimer = 0 }
 	self.alive += 1
 	self.spawned += 1
 end
@@ -142,7 +153,7 @@ function CombatRuntime:_move(enemy, dt: number)
 	local previousPosition = enemy.Position
 	local budget = enemy.Stats.Speed * (dt - slowedTime * (1 - multiplier))
 	while budget > 0 and enemy.NextWaypoint <= #self.waypoints do
-		local target = self.waypoints[enemy.NextWaypoint]
+		local target = approachPosition(self.waypoints, enemy)
 		local delta = target - enemy.Position
 		local distance = delta.Magnitude
 		local movement = math.min(distance, budget)
@@ -152,7 +163,7 @@ function CombatRuntime:_move(enemy, dt: number)
 		if movement >= distance then enemy.NextWaypoint += 1 end
 	end
 	if enemy.Position ~= previousPosition then
-		local target = if enemy.NextWaypoint <= #self.waypoints then self.waypoints[enemy.NextWaypoint] else self.plot.Core.Position
+		local target = if enemy.NextWaypoint <= #self.waypoints then approachPosition(self.waypoints, enemy) else self.plot.Core.Position
 		target = Vector3.new(target.X, enemy.Position.Y, target.Z)
 		local facing = if (target - enemy.Position).Magnitude > 0 then CFrame.lookAt(enemy.Position, target) else CFrame.new(enemy.Position) * enemy.Model:GetPivot().Rotation
 		enemy.Model:PivotTo(facing)

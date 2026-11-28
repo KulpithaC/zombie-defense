@@ -2,7 +2,7 @@
 
 Game development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Implementation proceeds one phase at a time.
 
-Phase 7 is ready for playtesting. Open [phase-7-after.rbxl](places/phase-7-after.rbxl)
+The Containment Outpost map is ready for playtesting. Open [phase-8-head-on.rbxl](places/phase-8-head-on.rbxl)
 in Studio and press Play. See the [phase notes](docs/phase-notes.md) for test results.
 
 ## Build and sync game code
@@ -21,8 +21,8 @@ powershell -NoProfile -File .\tools\build.ps1 -Tests
 python .\tools\verify-build.py
 ```
 
-Outputs are `build/phase-7.rbxlx` and `build/phase-7-tests.rbxlx`. The server generates
-the graybox map at startup; saved Studio map snapshots belong in `places/`.
+Outputs are `build/phase-8.rbxlx` and `build/phase-8-tests.rbxlx`. The server generates
+the Containment Outpost map at startup; saved Studio map snapshots belong in `places/`.
 Tests are excluded from the normal build. Play in the test place should print
 foundation startup messages and Phase 0 through Phase 7 verification results.
 Allow approximately 30 seconds for the live automatic-wave test. The normal test
@@ -44,8 +44,9 @@ tower in slot 05 and starts wave 0 automatically. `LEFT` includes enemies still
 waiting to spawn. Cleared waves advance after two seconds; defeat restores core HP
 and starts the exact rollback wave after three seconds. Heavy waves are marked in
 the HUD as boss waves. Runners enter at wave 2 and tanks at wave 4. A boss
-leads waves 10, 20, and subsequent multiples of ten. The Walk button switches
-camera mode. Colored traces mark tower fire and impacts. Floating labels show
+leads waves 10, 20, and subsequent multiples of ten. The default camera looks from behind the player toward the breach across the
+core and the two tower banks. The Walk button switches camera mode. Walk across the paved roads and marked crossings to explore the other
+sectors. Colored traces mark tower fire and impacts. Floating labels show
 Coins earned, core hits, and tower merges on your base.
 
 Select a shop card and a free slot to buy and place a tower. Machine guns

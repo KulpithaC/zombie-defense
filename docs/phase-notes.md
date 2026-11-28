@@ -469,3 +469,113 @@ button. The original select-source-and-destination flow still works.
   copied to the Phase 7 after-place, and the Phase 6 file was restored
   byte-for-byte from the before snapshot. Close the current Studio tab
   before opening the Phase 7 after-place for review.
+
+
+## Phase 8 — Containment Outpost map
+
+The four sectors sit within one walkable outpost with a continuous ground
+surface, connected roads, loading areas, a command post, a supply building,
+a maintenance building, perimeter walls, and an entrance gantry. Each zombie
+lane has a numbered breach gate. The map also has service trucks, crates,
+a radio mast, and roadside lights. Plot ownership, slot positions and wave
+routes use the existing game data. The local playtest uses afternoon lighting after a dimmer first pass hid detail on the mobile viewport.
+
+### Verification
+
+- Studio MCP Solo Play passed Phase 0–7. The Phase 7 test now waits for combat
+  initialization before reading the map, because a saved snapshot may contain
+  an older map that the server replaces on startup. The heavy fixture reached
+  44 simultaneous enemies across four bases.
+- A live character used Humanoid movement to walk from sector 01, through
+  both roads and into the adjacent sector. All four route points completed.
+- Reviewed the automatic board camera in the existing 750 by 381 Studio
+  emulated viewport and an eye-level view set through MCP. The eye-level
+  check used a temporary camera override after automated Walk clicks did
+  not toggle the button on the emulated viewport. Manual touch verification
+  and a first-time-player playtest remain open.
+- Rojo verified 26 production script sources and 34 verification sources.
+  The saved native place contains four plots, 48 slots, 20 waypoints and 360
+  outpost descendants. Verification scripts and live combat objects were
+  removed from the saved place.
+
+### Snapshots
+
+- [Before](../places/phase-8-before.rbxl) matches the Phase 7 after-place.
+  SHA-256 `3DB19C1F7E7510B1682D06D903B017033C28AE320798EC85A3FE002FD0DD1767`.
+- [After](../places/phase-8-after.rbxl) is a local native Studio save.
+  SHA-256 `16975DE7DE5EC51ECA26C0E30746128B13A263176F725D79460FAD22B301E18C`.
+
+
+### Phase 8 breach revision
+
+- A roofed quarantine bay hides the spawn on each sector. Zombies turn
+  inside the bay and cross the broken gate before entering the visible
+  service lane. Edge lines, skid marks and gate markings replace the
+  repeated arrows.
+- The owner sees flashing gate lamps and a boss callout with an impact
+  cue. A Studio wave-10 fixture verified that the roof occluded the boss
+  from the play camera and that the callout and lamp animation started
+  before its first visible emergence.
+- Replaced the globe-shaped trees with 30 low-poly trees in varied
+  clusters. The six mesh references loaded in Studio. A credit sign is
+  beside the entrance. See the [asset inventory](../assets/README.md).
+- Rojo verified 27 production and 35 verification sources. Phase 0?7
+  passed in Studio MCP Solo Play. The first farm loop reached the boss
+  in 153.5 seconds of combat simulation, compared with 122.5 seconds
+  before the new route. It carried 620 Coins into the restart, and the
+  scripted upgraded board cleared boss 20 with 100 core HP. The heavy
+  fixture hit the 48-enemy fleet cap and lost all 32 level-1-board heavy
+  attempts. The slower opening and heavy-board balance remain for playtest.
+- [Breach snapshot](../places/phase-8-breach.rbxl) contains four revised
+  routes, 28 waypoints, 30 trees, and empty combat folders. The comparison
+  snapshot above preserves the first outpost map. SHA-256
+  `64EEC5A867D486B5F839A13CC85AA7B984B30EACB2AD21FD7FB9CD4DA4EE723B`.
+
+
+### Phase 8 compound layout revision
+
+- Each sector now has a curved service road around a pump building, grouped
+  defense pads on concrete aprons, and a dedicated transformer yard. The
+  terrain and roads connect the sector to the rest of the outpost. The
+  owner highlight now marks the core. Slot IDs and server ownership
+  continue to use the same 12-slot board, including saved towers.
+- Studio MCP Solo Play passed Phase 0?7. The updated geometry checks
+  compare each pad against every route segment and confirm collision
+  clearance along the turns. The first run found a barrier in the
+  approach and the final run passed all 715 Phase 1 checks after it moved.
+  A live client request bought a tower onto pad 01 and merged it into the
+  starter on pad 05. All eight tree and rock mesh references loaded.
+- The starter lost at boss 10 after 173.8 seconds of combat simulation,
+  up from 153.5 seconds in the breach revision. It carried 610 Coins into
+  the restart. The upgraded board cleared boss 20 with 100 core HP.
+  The four-base wave-120 fixture again hit the 48-enemy cap and lost
+  all 32 heavy attempts with level-1 boards. Opening pace and heavy-wave
+  balance need player feedback.
+- [Compound snapshot](../places/phase-8-compound.rbxl) has four sectors,
+  48 pads, 32 waypoints and empty runtime folders. SHA-256
+  `93EE212A91E52E045D30E64290946F510E3FCCA3B557ADF24404A0B7AE2C141A`.
+
+
+### Phase 8 head-on layout revision
+
+- Rebuilt the sectors around the defense axis. The player rally spot is
+  behind the power core, the breach is directly ahead, and two sets of pads
+  flank an open courtyard. The camera sits behind the player on this axis.
+  Characters spawn facing the visible breach. The south pair rotates
+  180 degrees with its assets, route, slots and camera so both sides face
+  their outward perimeter. All 12 slot IDs remain usable in existing saves.
+- The hidden spawn still turns behind the quarantine wall. The first visible
+  part of the route leads toward the camera. Regular enemies spread into
+  five offsets after the door, and the boss leads from the center.
+- Studio MCP Solo Play passed Phase 0?7. Phase 1 ran 617 checks covering
+  camera fit, collinearity and waypoint clearance across the four plots.
+  Verified the live player heading and the north camera. For the south
+  picture, a temporary runtime and avatar position staged a wave within
+  the same Studio window and verified the screen placement of entrance,
+  core and player. A four-client playtest remains open.
+- In the farm fixture, the starter reached boss 10 in 155.3 seconds and
+  retained 600 Coins on rollback. The upgraded board again cleared boss
+  20 at full core HP.
+- [Head-on snapshot](../places/phase-8-head-on.rbxl) contains four sectors,
+  48 pads, 24 waypoints, and clean runtime folders. SHA-256
+  `9F5C34211B01E580AFE2A682F7E39A1EB522CB8034CFE2DD98FA001B9642A5CF`.

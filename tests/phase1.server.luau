@@ -94,8 +94,15 @@ local function run()
 				"slot metadata does not identify its own plot")
 			check(math.abs(position.X) + slot.Size.X / 2 < Config.Plots.Width / 2
 				and math.abs(position.Z) + slot.Size.Z / 2 < Config.Plots.Depth / 2, "slot leaves plot boundaries")
-			check(math.abs(position.X - Config.Plots.LaneX) > (slot.Size.X + Config.Plots.LaneWidth) / 2,
-				"slot overlaps the enemy lane")
+			for order = 1, Config.Plots.WaypointCount - 1 do
+				local from = Layout.waypointPosition(origin, order)
+				local to = Layout.waypointPosition(origin, order + 1)
+				local offset = Vector3.new(slot.Position.X - from.X, 0, slot.Position.Z - from.Z)
+				local segment = to - from
+				local nearest = segment * math.clamp(offset:Dot(segment) / segment:Dot(segment), 0, 1)
+				check((offset - nearest).Magnitude > (slot.Size.X + Config.Plots.LaneWidth) / 2,
+					"slot " .. slotIndex .. " overlaps route segment " .. order)
+			end
 		end
 		local filter = RaycastParams.new()
 		filter.FilterType = Enum.RaycastFilterType.Include
@@ -108,6 +115,15 @@ local function run()
 			check(workspace:Blockcast(CFrame.new(from), Vector3.new(3, 4, 3), to - from, filter) == nil,
 				"enemy corridor has an obstruction")
 		end
+		local facing = Layout.frame(origin)
+		local localSpawn = facing:PointToObjectSpace(plot.PlayerSpawn.Position)
+		local localCore = facing:PointToObjectSpace(plot.Core.Position)
+		local localExit = facing:PointToObjectSpace(plot.Waypoints["03"].Position)
+		local localCamera = facing:PointToObjectSpace(Layout.overview(origin, Vector2.new(1280, 720)).Position)
+		check(math.abs(localSpawn.X - localExit.X) < 0.01 and math.abs(localSpawn.X - localCore.X) < 0.01,
+			"spawn, core and visible breach do not share an axis")
+		check(math.abs(localCamera.X - localSpawn.X) < 0.01 and localCamera.Z > localSpawn.Z
+			and localSpawn.Z > localCore.Z and localCore.Z > localExit.Z, "camera is not behind the defense")
 		checkCamera(origin)
 	end
 	check(not workspace:CollisionGroupsAreCollidable(Groups.Characters, Groups.Enemies), "players can block enemies")

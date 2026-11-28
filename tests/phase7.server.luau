@@ -37,6 +37,9 @@ local function simulate(runtime, maxTicks, done)
 end
 
 local function run()
+	while not Shared:GetAttribute("CombatReady") do
+		Shared:GetAttributeChangedSignal("CombatReady"):Wait()
+	end
 	local map = workspace:WaitForChild("ZombieDefenseMap")
 	local plots = map.Plots
 	local farm = fixture(plots["plot-01"])

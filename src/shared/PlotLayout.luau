@@ -22,28 +22,28 @@ function PlotLayout.origin(index: number): Vector3
 	)
 end
 
+-- The two rows face the outer perimeter. Both defend toward local -Z.
+function PlotLayout.frame(origin: Vector3): CFrame
+	return CFrame.new(origin) * CFrame.Angles(0, if origin.Z > 0 then math.pi else 0, 0)
+end
+
 function PlotLayout.slotPosition(origin: Vector3, slot: number): Vector3
 	assert(slot % 1 == 0 and slot >= 1 and slot <= Placement.Rows * Placement.Columns, "invalid slot")
-	local column = (slot - 1) % Placement.Columns
-	local row = math.floor((slot - 1) / Placement.Columns)
-	return origin + Vector3.new(
-		Placement.CenterX + (column - (Placement.Columns - 1) / 2) * Placement.SlotSpacing,
-		Plots.GroundTop + 0.1,
-		Placement.CenterZ + (row - (Placement.Rows - 1) / 2) * Placement.SlotSpacing
-	)
+	local pad = assert(Placement.PadPositions[slot], "invalid slot")
+	return PlotLayout.frame(origin):PointToWorldSpace(Vector3.new(pad.X, Plots.GroundTop + 0.14, pad.Y))
 end
 
 function PlotLayout.waypointPosition(origin: Vector3, index: number): Vector3
 	assert(index % 1 == 0 and index >= 1 and index <= Plots.WaypointCount, "invalid waypoint")
-	local fraction = (index - 1) / (Plots.WaypointCount - 1)
-	return origin + Vector3.new(
-		Plots.LaneX, Plots.GroundTop, Plots.LaneStartZ + (Plots.LaneEndZ - Plots.LaneStartZ) * fraction
-	)
+	local x = if index == 1 then Plots.LaneX - Plots.BreachTurn else Plots.LaneX
+	local z = if index <= 2 then Plots.LaneStartZ - Plots.BreachDepth
+		else Plots.LaneStartZ + (Plots.LaneEndZ - Plots.LaneStartZ) * ((index - 3) / (Plots.WaypointCount - 3))
+	return PlotLayout.frame(origin):PointToWorldSpace(Vector3.new(x, Plots.GroundTop, z))
 end
 
 function PlotLayout.overview(origin: Vector3, viewport: Vector2): CFrame
 	local target = origin + Vector3.new(0, Plots.GroundTop + 2, 0)
-	local direction = Config.Camera.Direction
+	local direction = PlotLayout.frame(origin):VectorToWorldSpace(Config.Camera.Direction)
 	local basis = CFrame.lookAt(target + direction, target)
 	local vertical = math.tan(math.rad(Config.Camera.FieldOfView) / 2)
 	local horizontal = vertical * math.max(viewport.X, 1) / math.max(viewport.Y, 1)

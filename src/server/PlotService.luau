@@ -35,7 +35,7 @@ local function prepareCharacter(player: Player, character: Model)
 		if not plot or plot:GetAttribute("OwnerUserId") ~= player.UserId then return end
 		local spawn = plot.PlayerSpawn
 		local position = spawn.Position + Vector3.new(0, 4, 0)
-		local target = plot.Waypoints["01"].Position
+		local target = plot.Waypoints[string.format("%02d", Config.Plots.VisibleWaypoint)].Position
 		character:PivotTo(CFrame.lookAt(position, Vector3.new(target.X, position.Y, target.Z)))
 	else
 		character:PivotTo(CFrame.new(0, Config.Plots.GroundTop + 5, 0))

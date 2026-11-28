@@ -46,7 +46,7 @@ local ok, failure = xpcall(function()
 	assert(not buy(runtime, "Bomb", 1, 3) and board.data.Coins == 500)
 	assert(not buy(runtime, "Ice", 1, 5) and board.data.Coins == 500)
 	assert(buy(runtime, "Bomb", 1, 1))
-	assert(buy(runtime, "Ice", 6, 1))
+	assert(buy(runtime, "Ice", 7, 1))
 	local boss = addEnemy(runtime, 0)
 	local near = addEnemy(runtime, 4)
 	local far = addEnemy(runtime, 14)
@@ -57,7 +57,7 @@ local ok, failure = xpcall(function()
 	assert(gun.Stats.Interval < board.live[board.slots[1]].Stats.Interval)
 	runtime:_fire(board.live[board.slots[1]], 0.1)
 	assert(near.Health < nearHealth and far.Health == farHealth)
-	local ice = board.live[board.slots[6]]
+	local ice = board.live[board.slots[7]]
 	runtime:_fire(ice, 0.1)
 	assert(boss.SlowRemaining == Config.Slow.BossDuration and boss.Model:GetAttribute("Slowed"))
 	local progress = boss.Progress
