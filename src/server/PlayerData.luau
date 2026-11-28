@@ -35,7 +35,7 @@ function PlayerData.prepare(data: any): boolean
 	if not integer(data.Coins, 0, max) or not integer(highest, -1, max)
 		or not integer(resume, 0, math.max(0, if typeof(highest) == "number" then highest else 0))
 		or resume % Config.Waves.BlockSize ~= 0
-		or type(data.Upgrades) ~= "table" or not integer(data.Upgrades.WeaponLevel, 1, max)
+		or type(data.Upgrades) ~= "table" or not integer(data.Upgrades.WeaponLevel, 1, #Config.Weapon.Levels)
 		or not integer(data.Upgrades.BaseHealthLevel, 0, max) or type(data.Towers) ~= "table" then
 		return false
 	end

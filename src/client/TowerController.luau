@@ -6,7 +6,7 @@ local Config = require(Shared.GameConfig)
 local Rules = require(Shared.CombatRules)
 local TowerController = {}
 
-function TowerController.start()
+function TowerController.start(weapon)
 	local player = Players.LocalPlayer
 	local request = Shared:WaitForChild("TowerRequest")
 	local plots = workspace:WaitForChild("ZombieDefenseMap"):WaitForChild("Plots")
@@ -71,6 +71,8 @@ function TowerController.start()
 
 	local plot, plotConnection
 	local source: string? = nil
+	local mergeOnly = false
+	local sawIntro = false
 	local buying: string? = nil
 	local busy, sequence, purchaseLevel = false, 0, 1
 	local advanced = Config.Progression.AdvancedBuyLevel
@@ -88,7 +90,7 @@ function TowerController.start()
 			button.BackgroundColor3 = if buying == kind then Config.Palette.Slot else tower.Color
 			button.TextColor3 = if buying == kind then Config.Palette.Text else Config.Palette.Lane
 		end
-		tier.Text = if unlocked() then "Buy Lv. " .. purchaseLevel else "Lv. " .. advanced .. "\nClear W" .. unlockWave
+		tier.Text = if source then (if mergeOnly then "Cancel merge" else "Merge") elseif unlocked() then "Buy Lv. " .. purchaseLevel else "Lv. " .. advanced .. "\nClear W" .. unlockWave
 		tier.BackgroundColor3 = Config.Palette.Slot
 		tier.TextColor3 = Config.Palette.Text
 		coins.Text = (if plot then plot:GetAttribute("Coins") or 0 else 0) .. " Coins"
@@ -97,6 +99,7 @@ function TowerController.start()
 	local function mode(kind: string?, message: string)
 		buying = kind
 		source = nil
+		mergeOnly = false
 		selection.Adornee = nil
 		status.Text = message
 		refreshShop()
@@ -108,8 +111,9 @@ function TowerController.start()
 		plot = if typeof(id) == "string" then plots:FindFirstChild(id) else nil
 		panel.Visible = plot ~= nil
 		sequence, purchaseLevel = 0, 1
-		mode(nil, "Select a tower to move or merge")
+		mode(nil, if sawIntro then "Select a tower to move or merge" else "Place towers. Earn Coins. Buy a match and merge.")
 		if plot then
+			sawIntro = true
 			plotConnection = plot.AttributeChanged:Connect(function(attribute)
 				if attribute == "Coins" or attribute == "HighestClearedWave" then refreshShop() end
 			end)
@@ -127,6 +131,12 @@ function TowerController.start()
 	end
 	tier.Activated:Connect(function()
 		if busy then return end
+		if source then
+			mergeOnly = not mergeOnly
+			status.Text = if mergeOnly then "Select a tower of the same type and level" else "Select a destination"
+			refreshShop()
+			return
+		end
 		if not unlocked() then status.Text = "Clear wave " .. unlockWave .. " to buy Lv. " .. advanced; return end
 		purchaseLevel = if purchaseLevel == 1 then advanced else 1
 		mode(nil, "Choose a Lv. " .. purchaseLevel .. " tower to buy")
@@ -137,7 +147,7 @@ function TowerController.start()
 		local board = plot
 		local slots = board and board:FindFirstChild("Slots")
 		local towers = board and board:FindFirstChild("Towers")
-		if busy or not camera or not slots or not towers then return end
+		if weapon.isAiming() or busy or not camera or not slots or not towers then return end
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Include
 		params.FilterDescendantsInstances = { slots }
@@ -159,10 +169,15 @@ function TowerController.start()
 			if not model then status.Text = "Select an occupied slot or buy a tower"; return end
 			source = target
 			selection.Adornee = hit.Instance
-			status.Text = Config.Towers[model:GetAttribute("Kind")].Name .. " Lv. " .. model:GetAttribute("Level") .. " selected · Choose a destination"
+			local kind, level = model:GetAttribute("Kind"), model:GetAttribute("Level")
+			local stats = Rules.tower(kind, level)
+			status.Text = string.format("%s Lv. %d | %.0f DMG | %d range",
+				Config.Towers[kind].Name, level, stats.Damage, stats.Range)
+			refreshShop()
 			return
 		end
 		if not buying and source == target then mode(nil, "Selection cleared"); return end
+		if mergeOnly and target == "" then status.Text = "Choose a matching tower to merge"; return end
 		busy = true
 		local sent, ok, message, acknowledged = pcall(function()
 			return request:InvokeServer(sequence + 1, if buying then "Buy" else "Transfer",

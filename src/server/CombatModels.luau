@@ -76,7 +76,8 @@ function CombatModels.enemy(plot: Model, id: number, generation: number, stats):
 	local skin = variant.Color
 	local torso = part(model, "Torso", Vector3.new(2.6, 2.4, 1.4), Vector3.new(0, 2.4, 0), Config.Palette.Ground, Groups.Enemies)
 	model.PrimaryPart = torso
-	part(model, "Head", Vector3.new(1.7, 1.7, 1.7), Vector3.new(0, 4.4, 0), skin, Groups.Enemies)
+	torso.CanQuery = true
+	part(model, "Head", Vector3.new(1.7, 1.7, 1.7), Vector3.new(0, 4.4, 0), skin, Groups.Enemies).CanQuery = true
 	for _, side in { -1, 1 } do
 		part(model, "Arm", Vector3.new(0.8, 0.8, 2.4), Vector3.new(side * 1.7, 3, -0.5), skin, Groups.Enemies)
 		part(model, "Leg", Vector3.new(0.9, 1.3, 1), Vector3.new(side * 0.7, 0.65, 0), Config.Palette.Lane, Groups.Enemies)

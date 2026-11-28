@@ -2,7 +2,7 @@
 
 Game development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Implementation proceeds one phase at a time.
 
-Phase 5 is ready for playtesting. Open [phase-5-after.rbxl](places/phase-5-after.rbxl)
+Phase 6 is ready for playtesting. Open [phase-6-after.rbxl](places/phase-6-after.rbxl)
 in Studio and press Play. See the [phase notes](docs/phase-notes.md) for test results.
 
 ## Build and sync game code
@@ -21,10 +21,10 @@ powershell -NoProfile -File .\tools\build.ps1 -Tests
 python .\tools\verify-build.py
 ```
 
-Outputs are `build/phase-5.rbxlx` and `build/phase-5-tests.rbxlx`. The server generates
+Outputs are `build/phase-6.rbxlx` and `build/phase-6-tests.rbxlx`. The server generates
 the graybox map at startup; saved Studio map snapshots belong in `places/`.
 Tests are excluded from the normal build. Play in the test place should print
-foundation startup messages and Phase 0 through Phase 5 verification results.
+foundation startup messages and Phase 0 through Phase 6 verification results.
 Allow approximately 30 seconds for the live automatic-wave test. The normal test
 also verifies a humanoid walking the route and isolated combat simulations.
 For the real multiplayer combat lifecycle test, execute this in Studio MCP Edit mode:
@@ -71,6 +71,13 @@ return game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, {
 The Studio mock shares data across profile sessions in a single test server.
 Published servers use the live DataStore.
 
+Use **Aim** (or **F**) to switch from board controls to the player weapon.
+Click or tap a zombie in your base to fire. Use **Reload** (or **R**) to refill
+the six-round magazine. Weapon upgrades use Coins, and the button shows the
+price of the next level. The weapon helps towers against individual enemies.
+Switch back to **Board**, select a tower to see its stats, then use **Merge**
+and select a matching tower.
+
 For continuous sync, install the matching Studio plugin using
 `.\.tools\rojo-7.7.1\rojo.exe plugin install`, restart Studio, run
 `.\.tools\rojo-7.7.1\rojo.exe serve default.project.json`, and connect through Rojo's
@@ -94,7 +101,7 @@ require(game.ServerScriptService.ZombieMergeServer.Graybox).build()
 
 Reopen Studio after changing a module already required in Edit mode, because
 Studio caches required modules. After a test import, remove
-`ServerScriptService.Phase0Verification` through `Phase5Verification` before saving
+`ServerScriptService.Phase0Verification` through `Phase6Verification` before saving
 a production snapshot. Avoid running both sync approaches concurrently.
 
 This workspace uses Roblox Studio's official built-in MCP server. No third-party Roblox plugin, Node package, or API key is needed for the MCP connection itself.

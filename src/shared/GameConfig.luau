@@ -2,7 +2,7 @@
 
 -- Balance values are provisional until the relevant phase is reviewed.
 return table.freeze({
-	FoundationRevision = "phase-5-v1",
+	FoundationRevision = "phase-6-v1",
 	Waves = table.freeze({
 		InitialWave = 0,
 		BlockSize = 10,
@@ -26,6 +26,15 @@ return table.freeze({
 		TowerSlot = 5,
 		TracerLifetime = 0.08,
 		MaxLocalTracers = 12,
+	}),
+	Weapon = table.freeze({
+		Magazine = 6, Range = 105, FireInterval = 0.65, ReloadSeconds = 1.8,
+		Levels = table.freeze({
+			table.freeze({ Damage = 5, Cost = 0 }),
+			table.freeze({ Damage = 7, Cost = 90 }),
+			table.freeze({ Damage = 9, Cost = 180 }),
+			table.freeze({ Damage = 11, Cost = 320 }),
+		}),
 	}),
 	TowerOrder = table.freeze({ "MachineGun", "Bomb", "Ice" }),
 	Towers = table.freeze({

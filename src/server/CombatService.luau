@@ -5,6 +5,7 @@ local Shared = game.ReplicatedStorage.ZombieMergeShared
 local Config = require(Shared.GameConfig)
 local PlotService = require(script.Parent.PlotService)
 local Profiles = require(script.Parent.ProfileService)
+local Weapon = require(script.Parent.PlayerWeapon)
 local Runtime = require(script.Parent.CombatRuntime)
 local CombatService = {}
 local active = {}
@@ -31,12 +32,16 @@ function CombatService.start(map: Model)
 					effects:FireClient(player, packet)
 				end
 			end, data)
-			active[player.UserId] = { Runtime = runtime, Player = player }
+			active[player.UserId] = { Runtime = runtime, Player = player, Weapon = Weapon.new(player, runtime) }
 			runtime:start(data.ResumeWave)
 		end,
 		Releasing = function(player)
 			local runtime = CombatService.getRuntime(player)
-			if runtime then runtime:stop(); active[player.UserId] = nil end
+			if runtime then
+				active[player.UserId].Weapon:stop()
+				runtime:stop()
+				active[player.UserId] = nil
+			end
 			Profiles.release(player)
 		end,
 	})
@@ -52,6 +57,17 @@ function CombatService.start(map: Model)
 		return ok, message, runtime.board.sequence
 	end
 	requests.Parent = Shared
+	local weaponRequest = Instance.new("RemoteFunction")
+	weaponRequest.Name = "WeaponRequest"
+	weaponRequest.OnServerInvoke = function(player, action, targetId, character)
+		local lease = active[player.UserId]
+		if not lease or lease.Player ~= player or Profiles.get(player) ~= lease.Runtime.board.data
+			or lease.Runtime.plot:GetAttribute("OwnerUserId") ~= player.UserId then
+			return false, "Base unavailable"
+		end
+		return lease.Weapon:request(action, targetId, character)
+	end
+	weaponRequest.Parent = Shared
 	local accumulated = 0
 	RunService.Heartbeat:Connect(function(dt)
 		-- Bound work after a long stall instead of simulating an unbounded backlog.
@@ -60,6 +76,7 @@ function CombatService.start(map: Model)
 			accumulated -= Config.Combat.TickSeconds
 			for _, lease in active do
 				if Profiles.get(lease.Player) == lease.Runtime.board.data then
+					lease.Weapon:step()
 					lease.Runtime:step(Config.Combat.TickSeconds)
 				end
 			end

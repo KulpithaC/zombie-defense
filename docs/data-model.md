@@ -53,8 +53,9 @@ Enemy IDs increase throughout a lease, so a removed ID cannot damage a later spa
 
 Plot attributes replicate wave, state, HP, alive/remaining counts, heavy-wave status,
 generation, countdown, Coins, and highest-cleared milestone for the HUD. `CombatEffects` is an outbound RemoteEvent
-sent to that plot's owner for tracers and sounds; no client damage handler is
-registered. The client caps tracers and Debris removes them after 0.08 seconds.
+sent to that plot's owner for tracers and sounds. The weapon remote submits
+an action and target reference. The server resolves identity, line of sight,
+range and damage from the active runtime. The client caps tracers and Debris removes them after 0.08 seconds.
 Departure stops the runtime before releasing the plot, clears runtime objects and
 combat attributes, and gives a replacement a fresh wave-0 session and starter.
 
@@ -70,3 +71,8 @@ session locks, autosaves and shutdown flushing. Leaving releases the plot and
 ends the profile session. A rapid local rejoin waits for the previous stored
 session to release. Live servers require DataStore access. Studio tests use
 a separate in-memory mock.
+
+
+Weapon upgrade level is part of the profile. Magazine, fire cooldown and
+reload progress are character-scoped runtime state. Respawning refills the
+magazine and preserves the assigned plot and tower board.

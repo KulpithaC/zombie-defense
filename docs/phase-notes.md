@@ -344,3 +344,41 @@ for the upstream version and license.
   SHA-256 `A64379444EE5EDFBFB6361771244B10C455738B4861D1695E5C2634FA8517BB9`.
 - [After](../places/phase-5-after.rbxl) was saved locally through Studio MCP.
   SHA-256 `DD24195A2981E8D0C7A30B1C9B4F4FC04665FA1A646CC179E624FBED4F7D0B46`.
+
+## Phase 6 — Player weapon and live HUD
+
+Phase 5 was committed as `3304d38`. Phase 6 adds a player weapon with six
+rounds, a 0.65-second shot interval, a 1.8-second reload, and three paid
+upgrades (90, 180, and 320 Coins). A maximum-level weapon deals 11 damage
+per hit with a reload break. The starter tower deals 12 damage per shot
+and continues to fire automatically at a faster cadence.
+
+Select Aim or press F, then click or tap a zombie in your base. Reload
+or R refills the magazine. Select Board to manage towers. Selecting a
+tower displays its level, damage and range, plus a contextual Merge
+button. The original select-source-and-destination flow still works.
+
+### Verification
+
+- In Studio MCP, desktop clicks fired a round, reloaded, upgraded the
+  weapon using earned Coins, and merged two towers into level 2.
+- iPhone 17 Pro landscape simulation (874 by 402 device preset, 750 by
+  381 viewport) fired with a world tap, reloaded, upgraded, and used the
+  contextual Merge button. Checked the HUD against the slot grid and
+  on-screen movement and jump controls. Restored the default viewport.
+- The Phase 6 server fixture rejected a fake model, foreign container,
+  stale character reference, blocked line of sight, excess range, shot
+  cooldown, empty magazine, reload-period shot and repeat upgrade.
+  It checked server-calculated damage and the exact upgrade cost.
+- In live Studio Play a character died and respawned while the same
+  level 2 tower ID and upgraded weapon remained. The magazine reset to 6.
+- Phase 0–6 solo regression checks passed. Rojo matched 25 production
+  sources and 32 verification sources. The saved production place
+  excludes test scripts and contains four plots, 48 slots and 20 waypoints.
+
+### Snapshots
+
+- [Before](../places/phase-6-before.rbxl) matches the Phase 5 after-place.
+  SHA-256 `DD24195A2981E8D0C7A30B1C9B4F4FC04665FA1A646CC179E624FBED4F7D0B46`.
+- [After](../places/phase-6-after.rbxl) was saved locally via Studio MCP.
+  SHA-256 `05CAAFA017D21031FAE39B786CEB892AEA708D7C3BE51D972937B806C52C7DF7`.
