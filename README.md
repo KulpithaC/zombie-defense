@@ -2,7 +2,7 @@
 
 Game development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Implementation proceeds one phase at a time.
 
-Phase 6 is ready for playtesting. Open [phase-6-after.rbxl](places/phase-6-after.rbxl)
+Phase 7 is ready for playtesting. Open [phase-7-after.rbxl](places/phase-7-after.rbxl)
 in Studio and press Play. See the [phase notes](docs/phase-notes.md) for test results.
 
 ## Build and sync game code
@@ -21,10 +21,10 @@ powershell -NoProfile -File .\tools\build.ps1 -Tests
 python .\tools\verify-build.py
 ```
 
-Outputs are `build/phase-6.rbxlx` and `build/phase-6-tests.rbxlx`. The server generates
+Outputs are `build/phase-7.rbxlx` and `build/phase-7-tests.rbxlx`. The server generates
 the graybox map at startup; saved Studio map snapshots belong in `places/`.
 Tests are excluded from the normal build. Play in the test place should print
-foundation startup messages and Phase 0 through Phase 6 verification results.
+foundation startup messages and Phase 0 through Phase 7 verification results.
 Allow approximately 30 seconds for the live automatic-wave test. The normal test
 also verifies a humanoid walking the route and isolated combat simulations.
 For the real multiplayer combat lifecycle test, execute this in Studio MCP Edit mode:
@@ -45,7 +45,8 @@ waiting to spawn. Cleared waves advance after two seconds; defeat restores core 
 and starts the exact rollback wave after three seconds. Heavy waves are marked in
 the HUD as boss waves. Runners enter at wave 2 and tanks at wave 4. A boss
 leads waves 10, 20, and subsequent multiples of ten. The Walk button switches
-camera mode.
+camera mode. Colored traces mark tower fire and impacts. Floating labels show
+Coins earned, core hits, and tower merges on your base.
 
 Select a shop card and a free slot to buy and place a tower. Machine guns
 cost 30 Coins and fire rapidly at one target, Bomb costs 45 Coins and hits
@@ -101,7 +102,7 @@ require(game.ServerScriptService.ZombieMergeServer.Graybox).build()
 
 Reopen Studio after changing a module already required in Edit mode, because
 Studio caches required modules. After a test import, remove
-`ServerScriptService.Phase0Verification` through `Phase6Verification` before saving
+`ServerScriptService.Phase0Verification` through `Phase7Verification` before saving
 a production snapshot. Avoid running both sync approaches concurrently.
 
 This workspace uses Roblox Studio's official built-in MCP server. No third-party Roblox plugin, Node package, or API key is needed for the MCP connection itself.

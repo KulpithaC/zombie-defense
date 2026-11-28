@@ -95,6 +95,7 @@ function PlayerWeapon:request(action, target, character)
 	self.nextShot = now + WeaponConfig.FireInterval
 	self.runtime.emit({ Kind = "WeaponShot", From = origin, To = hit.Position })
 	self.runtime:damageEnemy(targetId, WeaponConfig.Levels[level].Damage)
+	self.runtime:_publish()
 	self:_publish()
 	return true, "Hit"
 end

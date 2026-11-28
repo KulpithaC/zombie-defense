@@ -83,8 +83,8 @@ function TowerBoard:request(sequence, action, slot, source, expected, buyLevel)
 	if tower.Level >= Config.Progression.MaxTowerLevel then return false, "Tower is already max level" end
 	self:_remove(source)
 	self:_remove(target)
-	self:_add(tower.Kind, tower.Level + 1, slot)
-	return true, "Merged to level " .. (tower.Level + 1)
+	local merged = self:_add(tower.Kind, tower.Level + 1, slot)
+	return true, "Merged to level " .. (tower.Level + 1), merged:GetPivot().Position
 end
 
 return TowerBoard

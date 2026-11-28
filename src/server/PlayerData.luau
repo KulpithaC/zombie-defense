@@ -31,7 +31,7 @@ function PlayerData.prepare(data: any): boolean
 	local legacy = data.SchemaVersion == 1
 	local highest = if legacy and data.HighestClearedWave == nil then -1 else data.HighestClearedWave
 	local resume = if legacy then 0 else data.ResumeWave
-	local max = 9007199254740989
+	local max = Config.Waves.MaxNumber
 	if not integer(data.Coins, 0, max) or not integer(highest, -1, max)
 		or not integer(resume, 0, math.max(0, if typeof(highest) == "number" then highest else 0))
 		or resume % Config.Waves.BlockSize ~= 0

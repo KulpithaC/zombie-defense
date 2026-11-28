@@ -16,7 +16,8 @@
       "Phase3Verification": { "$path": "tests/phase3.server.luau" },
       "Phase4Verification": { "$path": "tests/phase4.server.luau" },
       "Phase5Verification": { "$path": "tests/phase5.server.luau" },
-      "Phase6Verification": { "$path": "tests/phase6.server.luau" }
+      "Phase6Verification": { "$path": "tests/phase6.server.luau" },
+      "Phase7Verification": { "$path": "tests/phase7.server.luau" }
     },
     "StarterPlayer": {
       "$ignoreUnknownInstances": true,

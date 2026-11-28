@@ -27,7 +27,7 @@ function CombatRuntime.new(plot: Model, session, emit, data)
 	end
 	local self = setmetatable({ plot = plot, session = session, emit = emit or function() end,
 		waypoints = waypoints, enemies = {}, alive = 0, spawned = 0, generation = 0, nextId = 0,
-		spawnTimer = 0, remainingTime = 0, reason = "", active = false }, CombatRuntime)
+		spawnTimer = 0, reward = 0, rewardPosition = Vector3.zero, remainingTime = 0, reason = "", active = false }, CombatRuntime)
 	self.board = TowerBoard.new(plot, session.OwnerUserId, data)
 	self:_publish()
 	return self
@@ -109,10 +109,12 @@ function CombatRuntime:damageEnemy(id: number, amount: number): boolean
 	if enemy.Health == 0 then
 		self.enemies[id] = nil
 		self.alive -= 1
-		self.board.data.Coins += enemy.Stats.Coins
+		local previous = self.board.data.Coins
+		self.board.data.Coins = math.min(previous + enemy.Stats.Coins, Config.Waves.MaxNumber)
+		self.reward += self.board.data.Coins - previous
+		self.rewardPosition = enemy.Position
 		enemy.Model:Destroy()
 	else enemy.Model:SetAttribute("Health", enemy.Health) end
-	self:_publish()
 	return true
 end
 
@@ -137,6 +139,7 @@ function CombatRuntime:_move(enemy, dt: number)
 	enemy.SlowRemaining = math.max(0, enemy.SlowRemaining - dt)
 	enemy.SlowCooldown = math.max(0, enemy.SlowCooldown - dt)
 	if slowedTime > 0 and enemy.SlowRemaining == 0 then enemy.Model:SetAttribute("Slowed", false) end
+	local previousPosition = enemy.Position
 	local budget = enemy.Stats.Speed * (dt - slowedTime * (1 - multiplier))
 	while budget > 0 and enemy.NextWaypoint <= #self.waypoints do
 		local target = self.waypoints[enemy.NextWaypoint]
@@ -148,9 +151,12 @@ function CombatRuntime:_move(enemy, dt: number)
 		budget -= movement
 		if movement >= distance then enemy.NextWaypoint += 1 end
 	end
-	local target = if enemy.NextWaypoint <= #self.waypoints then self.waypoints[enemy.NextWaypoint] else self.plot.Core.Position
-	target = Vector3.new(target.X, enemy.Position.Y, target.Z)
-	if (target - enemy.Position).Magnitude > 0 then enemy.Model:PivotTo(CFrame.lookAt(enemy.Position, target)) end
+	if enemy.Position ~= previousPosition then
+		local target = if enemy.NextWaypoint <= #self.waypoints then self.waypoints[enemy.NextWaypoint] else self.plot.Core.Position
+		target = Vector3.new(target.X, enemy.Position.Y, target.Z)
+		local facing = if (target - enemy.Position).Magnitude > 0 then CFrame.lookAt(enemy.Position, target) else CFrame.new(enemy.Position) * enemy.Model:GetPivot().Rotation
+		enemy.Model:PivotTo(facing)
+	end
 	if enemy.NextWaypoint > #self.waypoints then
 		enemy.AttackTimer += dt
 		if enemy.AttackTimer >= Config.Combat.CoreAttackInterval then
@@ -173,7 +179,10 @@ function CombatRuntime:_fire(tower, dt: number)
 			target = enemy
 		end
 	end
-	if not target then return end
+	if not target then
+		tower.Timer = Config.Combat.TargetRetrySeconds
+		return
+	end
 	local aim = Vector3.new(target.Position.X, position.Y, target.Position.Z)
 	if (aim - position).Magnitude > 0 then model:PivotTo(CFrame.lookAt(position, aim)) end
 	local kind = tower.Kind
@@ -201,6 +210,10 @@ end
 function CombatRuntime:step(dt: number)
 	positive(dt)
 	if not self.active then return end
+	if self.reward > 0 then
+		self.emit({ Kind = "Reward", Position = self.rewardPosition, Coins = self.reward })
+		self.reward = 0
+	end
 	if self.session.State == "Recovery" then
 		self.remainingTime -= dt
 		if self.remainingTime <= 0 then self:_begin(self.session.CurrentWave) else self:_publish() end
@@ -227,6 +240,7 @@ end
 
 function CombatRuntime:stop()
 	self.active = false
+	self.reward = 0
 	self:_clearEnemies()
 	self.session.State = "Stopped"
 	self.reason, self.remainingTime = "", 0

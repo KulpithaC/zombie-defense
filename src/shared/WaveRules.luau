@@ -2,8 +2,7 @@
 
 local Config = require(script.Parent.GameConfig)
 local BLOCK_SIZE = Config.Waves.BlockSize
--- Reserve room for advancing to the next exactly representable integer.
-local MAX_WAVE = 9007199254740990
+local MAX_WAVE = Config.Waves.MaxNumber
 
 local WaveRules = {}
 
@@ -24,8 +23,7 @@ end
 
 function WaveRules.nextWave(completedWave: number): number
 	validate(completedWave)
-	assert(completedWave < MAX_WAVE, "wave limit reached")
-	return completedWave + 1
+	return math.min(MAX_WAVE, completedWave + 1)
 end
 
 function WaveRules.isBossWave(wave: number): boolean

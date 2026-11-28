@@ -382,3 +382,90 @@ button. The original select-source-and-destination flow still works.
   SHA-256 `DD24195A2981E8D0C7A30B1C9B4F4FC04665FA1A646CC179E624FBED4F7D0B46`.
 - [After](../places/phase-6-after.rbxl) was saved locally via Studio MCP.
   SHA-256 `05CAAFA017D21031FAE39B786CEB892AEA708D7C3BE51D972937B806C52C7DF7`.
+
+
+## Phase 7 ? Visual polish, audio, balance, and performance
+
+### Changes
+
+- Added industrial surfaces, entry gate lamps, lane edging and a lit core.
+  Turrets have metal housings and colored muzzles, and the boss has a glowing
+  crown and shoulder armor. See the [asset inventory](../assets/README.md)
+  for the original geometry, built-in materials and installed audio references.
+- Tower and weapon hits have brief client-side traces and impacts. The owner
+  sees floating Coins, merge confirmation and core-hit callouts. Four reusable
+  sound voices have separate playback limits. A client keeps at most 12 shot
+  parts and eight markers, with short lifetimes and cleanup on plot changes.
+- Combat sends effect batches only to owners on simulation ticks, with up to
+  64 queued effects per base. Coin feedback combines kills from one tick.
+  Stationary enemies skip pivot writes, towers without a target retry after
+  0.2 seconds, and tower damage publishes the HUD once at the end of the tick.
+- Each base allows 12 towers, 12 active enemies and up to 20 enemy spawns per
+  wave. Health scaling plateaus at wave 120. Tower upgrades top out at level 5.
+  Wave and wallet arithmetic saturates at the existing saved-data limit
+  (9,007,199,254,740,989).
+
+### Studio MCP verification
+
+- Rojo matched all 25 production sources and 33 verification sources. Solo
+  Play passed Phase 0?7 regression checks. An initial Phase 7 test assumed
+  all 48 enemies would be alive simultaneously. The working towers reduced
+  the peak to 44, so the load test now checks a heavy-load floor and enforces
+  the 12-enemy ceiling on every base on every tick.
+- The deterministic farm started with a fresh wallet and one starter tower.
+  It cleared wave 9 and lost at wave 10 after 122.5 seconds of simulation,
+  restarting at wave 0 with 600 Coins. Buying level 1 Machine Gun, Bomb and
+  Ice towers and a level 3 Machine Gun cost 220 Coins. The upgraded board
+  cleared boss 10 another 92.2 seconds later and boss 20 after another 150.1
+  seconds. It reached checkpoint 20 with 2,500 Coins and 100 core HP. These
+  timings are simulation time and purchases follow a scripted policy.
+- A server-side fixture exercised four full boards at wave 120 across
+  2,560 ticks, with 48 towers and 44 simultaneous enemies at peak. Stepping
+  all four bases took 0.190 ms at p50, 0.868 ms at p95, and 1.958 ms at max
+  on the development desktop. All eight stop/restart cycles removed runtime
+  enemies and projectiles while retaining the board.
+- Rendered Solo Play ran for 85.0 seconds at the wave-120 starting load,
+  using one player-owned base and three synthetic bases in Workspace.
+  There were 850 server samples and 42 simultaneous enemies at peak. The
+  client observed 529 tracers, 529 impacts, 13 Coin callouts and one merge
+  callout, with four loaded audio voices. It peaked at 10 shot parts and
+  three markers. The three synthetic bases had zero runtime objects after
+  teardown, and the player base had zero remaining enemies and projectiles.
+  The client ended with zero shot parts and markers. The console recorded no
+  game errors. The local Studio sample included time in the background and
+  measured 68.0 ms at p95 over 1,574 frames, so it is an observed Studio
+  figure rather than a target-device performance result.
+- An initial visual check showed overlapping core-hit callouts under repeated
+  attacks. The callout was shifted to the side of the core and its repeat
+  interval extended beyond its visible lifetime. A follow-up eight-second
+  client sample during heavy combat observed at most one core-hit callout
+  at once.
+
+### Review limits
+
+- The rendered run used a Core i5-12400F and GeForce RTX 5060. The one-window
+  test used one rendering client. Four independent clients and physical
+  mobile device performance remain unverified. The Studio window was
+  minimized and desktop automation reported active user input during the
+  attempted emulator setup.
+- The farm and boss timings document a reproducible path. Whether the pace
+  feels right remains for the user playtest. The wave-120 health cap bounds
+  calculations and load, and late-game economic balance remains provisional.
+- Studio used ProfileStore Mock. Published DataStore persistence and
+  cross-server handoff remain pending.
+
+### Snapshots
+
+- [Before](../places/phase-7-before.rbxl) matches the Phase 6 after-place
+  from `b60f829`. SHA-256
+  `05CAAFA017D21031FAE39B786CEB892AEA708D7C3BE51D972937B806C52C7DF7`.
+- [After](../places/phase-7-after.rbxl) is a local native Studio save
+  with four decorated plots, 48 slots, 20 waypoints, empty runtime folders,
+  and the production scripts. The second 85-second heavy run on this
+  revision peaked at 43 enemies and again ended with empty runtime effect
+  folders and no game errors. SHA-256
+  `3DB19C1F7E7510B1682D06D903B017033C28AE320798EC85A3FE002FD0DD1767`.
+- Studio MCP saved to the original tab filename. The saved contents were
+  copied to the Phase 7 after-place, and the Phase 6 file was restored
+  byte-for-byte from the before snapshot. Close the current Studio tab
+  before opening the Phase 7 after-place for review.

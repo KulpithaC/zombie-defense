@@ -2,7 +2,7 @@
 
 -- Balance values are provisional until the relevant phase is reviewed.
 return table.freeze({
-	FoundationRevision = "phase-6-v1",
+	FoundationRevision = "phase-7-v1",
 	Waves = table.freeze({
 		InitialWave = 0,
 		BlockSize = 10,
@@ -12,6 +12,8 @@ return table.freeze({
 		StartingCount = 3,
 		MaxCount = 20,
 		HeavyExtraCount = 2,
+		MaxScalingWave = 120,
+		MaxNumber = 9007199254740989,
 	}),
 	Combat = table.freeze({
 		TickSeconds = 0.1,
@@ -26,6 +28,9 @@ return table.freeze({
 		TowerSlot = 5,
 		TracerLifetime = 0.08,
 		MaxLocalTracers = 12,
+		MaxLocalMarkers = 8,
+		MaxEffectPackets = 64,
+		TargetRetrySeconds = 0.2,
 	}),
 	Weapon = table.freeze({
 		Magazine = 6, Range = 105, FireInterval = 0.65, ReloadSeconds = 1.8,

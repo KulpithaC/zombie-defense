@@ -35,7 +35,7 @@ for source in sources:
     )
     expected[target] = (class_name, source.read_text(encoding="utf-8"))
 
-for filename, include_tests in [("phase-6.rbxlx", False), ("phase-6-tests.rbxlx", True)]:
+for filename, include_tests in [("phase-7.rbxlx", False), ("phase-7-tests.rbxlx", True)]:
     actual = collect(ET.parse(workspace / "build" / filename).getroot())
     wanted = {key: value for key, value in expected.items()
               if include_tests or not key.startswith("ServerScriptService/Phase")}

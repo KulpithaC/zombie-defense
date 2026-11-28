@@ -16,6 +16,7 @@ local function part(parent: Instance, name: string, size: Vector3, position: Vec
 	result.Material = Enum.Material.SmoothPlastic
 	result.Anchored = true
 	result.CanCollide = solid
+	result.CanQuery = solid
 	result.CanTouch = false
 	result.TopSurface = Enum.SurfaceType.Smooth
 	result.BottomSurface = Enum.SurfaceType.Smooth
@@ -97,6 +98,7 @@ function Graybox.ensure(rebuild: boolean?): Model
 		plot.Parent = plotsFolder
 		local ground = part(plot, "Ground", Vector3.new(Plots.Width, 2, Plots.Depth),
 			origin + Vector3.new(0, Plots.GroundTop - 1, 0), Palette.Ground, true)
+		ground.Material = Enum.Material.Concrete
 		plot.PrimaryPart = ground
 		part(plot, "NorthBoundary", Vector3.new(Plots.Width, 0.12, 0.5),
 			origin + Vector3.new(0, Plots.GroundTop + 0.06, -Plots.Depth / 2), Palette.Slot, false)
@@ -110,6 +112,18 @@ function Graybox.ensure(rebuild: boolean?): Model
 		part(plot, "EnemyLane", Vector3.new(Plots.LaneWidth, 0.1, laneLength),
 			origin + Vector3.new(Plots.LaneX, Plots.GroundTop + 0.05, (Plots.LaneStartZ + Plots.LaneEndZ) / 2),
 			Palette.Lane, false)
+		for _, side in { -1, 1 } do
+			local railX = Plots.LaneX + side * (Plots.LaneWidth / 2 + 0.5)
+			part(plot, "LaneEdge", Vector3.new(0.4, 0.16, laneLength),
+				origin + Vector3.new(railX, Plots.GroundTop + 0.08, (Plots.LaneStartZ + Plots.LaneEndZ) / 2),
+				Palette.Slot, false).Material = Enum.Material.Metal
+			part(plot, "GatePost", Vector3.new(1.4, 6, 1.4),
+				origin + Vector3.new(railX, Plots.GroundTop + 3, Plots.LaneStartZ - 3),
+				Palette.Slot, false).Material = Enum.Material.Metal
+			part(plot, "GateLamp", Vector3.new(1.45, 0.45, 1.45),
+				origin + Vector3.new(railX, Plots.GroundTop + 5.7, Plots.LaneStartZ - 3),
+				Palette.Danger, false).Material = Enum.Material.Neon
+		end
 		local waypoints = folder(plot, "Waypoints")
 		for order = 1, Plots.WaypointCount do
 			local waypoint = part(waypoints, string.format("%02d", order), Vector3.one,
@@ -131,14 +145,17 @@ function Graybox.ensure(rebuild: boolean?): Model
 		billboard(entrance, "EntryLabel", "ZOMBIE ENTRY", Palette.Danger)
 		local core = part(plot, "Core", Vector3.new(10, 6, 10),
 			origin + Vector3.new(Plots.LaneX, Plots.GroundTop + 3, Plots.CoreZ), Palette.Core, true)
+		core.Material = Enum.Material.Metal
 		part(plot, "CoreBeacon", Vector3.new(6, 0.5, 6),
-			origin + Vector3.new(Plots.LaneX, Plots.GroundTop + 6.25, Plots.CoreZ), Palette.Accent, false)
+			origin + Vector3.new(Plots.LaneX, Plots.GroundTop + 6.25, Plots.CoreZ), Palette.Accent, false).Material = Enum.Material.Neon
 		billboard(core, "CoreLabel", "BASE CORE", Palette.Text)
 		local slots = folder(plot, "Slots")
 		for slot = 1, Config.Placement.Rows * Config.Placement.Columns do
 			local position = Layout.slotPosition(origin, slot)
 			local tile = part(slots, string.format("Slot_%02d", slot),
 				Vector3.new(Config.Placement.SlotSize, 0.2, Config.Placement.SlotSize), position, Palette.Slot, false)
+			tile.CanQuery = true
+			tile.Material = Enum.Material.DiamondPlate
 			tile:SetAttribute("SlotIndex", slot)
 			tile:SetAttribute("PlotId", plot.Name)
 			local surface = Instance.new("SurfaceGui")
