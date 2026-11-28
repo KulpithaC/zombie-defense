@@ -2,10 +2,8 @@
 
 Game development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Implementation proceeds one phase at a time.
 
-Phase 2 adds a starter machine-gun tower, server-simulated zombies, automatic waves,
-heavy decade waves, defeat recovery, and a compact wave/HP/enemy HUD to the four
-private graybox bases. See [phase notes](docs/phase-notes.md) for verification and
-snapshot status. Phase 3 has not started.
+Phase 4 is ready for playtesting. Open [phase-4-after.rbxl](places/phase-4-after.rbxl)
+in Studio and press Play. See the [phase notes](docs/phase-notes.md) for test results.
 
 ## Build and sync game code
 
@@ -23,10 +21,10 @@ powershell -NoProfile -File .\tools\build.ps1 -Tests
 python .\tools\verify-build.py
 ```
 
-Outputs are `build/phase-2.rbxlx` and `build/phase-2-tests.rbxlx`. The server generates
+Outputs are `build/phase-4.rbxlx` and `build/phase-4-tests.rbxlx`. The server generates
 the graybox map at startup; saved Studio map snapshots belong in `places/`.
 Tests are excluded from the normal build. Play in the test place should print
-foundation startup messages and Phase 0, Phase 1, and Phase 2 verification results.
+foundation startup messages and Phase 0 through Phase 4 verification results.
 Allow approximately 30 seconds for the live automatic-wave test. The normal test
 also verifies a humanoid walking the route and isolated combat simulations.
 For the real multiplayer combat lifecycle test, execute this in Studio MCP Edit mode:
@@ -45,9 +43,21 @@ Press Play in the normal game to try combat. Your base receives one machine-gun
 tower in slot 05 and starts wave 0 automatically. `LEFT` includes enemies still
 waiting to spawn. Cleared waves advance after two seconds; defeat restores core HP
 and starts the exact rollback wave after three seconds. Heavy waves are marked in
-the HUD and use larger orange zombies. The Walk button switches camera mode.
-Balance values are provisional. Coins, tower purchasing/merging, guns, and save/load
-are later phases; the Phase 2 starter does not become stronger during repeated runs.
+the HUD as boss waves. Runners enter at wave 2 and tanks at wave 4. A boss
+leads waves 10, 20, and subsequent multiples of ten. The Walk button switches
+camera mode.
+
+Select a shop card and a free slot to buy and place a tower. Machine guns
+cost 30 Coins and fire rapidly at one target, Bomb costs 45 Coins and hits
+groups, and Ice costs 40 Coins and slows movement. Bosses resist Ice and
+regain full speed between slows. Select an occupied slot and then a
+destination to move or merge. Matching towers merge at the destination
+through level 5.
+
+Standard and runner kills earn 10 Coins, tanks earn 20, and bosses earn 80.
+Clear wave 9 to unlock direct level 3 purchases. Use the shop's level button
+to switch between levels 1 and 3. The unlock, Coins, and towers carry through
+defeat in the current session. Player guns and save/load are later features.
 
 For continuous sync, install the matching Studio plugin using
 `.\.tools\rojo-7.7.1\rojo.exe plugin install`, restart Studio, run
@@ -72,7 +82,7 @@ require(game.ServerScriptService.ZombieMergeServer.Graybox).build()
 
 Reopen Studio after changing a module already required in Edit mode, because
 Studio caches required modules. After a test import, remove
-`ServerScriptService.Phase0Verification`, `Phase1Verification`, and `Phase2Verification` before saving
+`ServerScriptService.Phase0Verification` through `Phase4Verification` before saving
 a production snapshot. Avoid running both sync approaches concurrently.
 
 This workspace uses Roblox Studio's official built-in MCP server. No third-party Roblox plugin, Node package, or API key is needed for the MCP connection itself.

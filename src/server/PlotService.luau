@@ -96,7 +96,7 @@ local function removePlayer(player: Player)
 	plot:SetAttribute("OwnerName", nil)
 	plot:SetAttribute("Health", Config.Base.MaxHealth)
 	plot:SetAttribute("MaxHealth", Config.Base.MaxHealth)
-	for _, attribute in { "Wave", "WaveState", "EnemiesRemaining", "EnemiesAlive", "HeavyWave",
+	for _, attribute in { "Coins", "HighestClearedWave", "Wave", "WaveState", "EnemiesRemaining", "EnemiesAlive", "HeavyWave",
 		"RecoveryReason", "CountdownSeconds", "WaveGeneration", "LastFailedWave" } do
 		plot:SetAttribute(attribute, nil)
 	end

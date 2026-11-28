@@ -5,8 +5,14 @@ local Config = require(Shared.GameConfig)
 local Rules = require(Shared.CombatRules)
 local WaveRules = require(Shared.WaveRules)
 local Models = require(script.Parent.CombatModels)
+local TowerBoard = require(script.Parent.TowerBoard)
 local CombatRuntime = {}
 CombatRuntime.__index = CombatRuntime
+
+local function horizontalDistance(a: Vector3, b: Vector3): number
+	local delta = a - b
+	return Vector2.new(delta.X, delta.Z).Magnitude
+end
 
 local function positive(value: number)
 	assert(type(value) == "number" and value > 0 and value < math.huge, "value must be finite and positive")
@@ -21,8 +27,8 @@ function CombatRuntime.new(plot: Model, session, emit)
 	end
 	local self = setmetatable({ plot = plot, session = session, emit = emit or function() end,
 		waypoints = waypoints, enemies = {}, alive = 0, spawned = 0, generation = 0, nextId = 0,
-		spawnTimer = 0, fireTimer = 0, remainingTime = 0, reason = "", active = false }, CombatRuntime)
-	self.tower = Models.tower(plot, session.OwnerUserId)
+		spawnTimer = 0, remainingTime = 0, reason = "", active = false }, CombatRuntime)
+	self.board = TowerBoard.new(plot, session.OwnerUserId)
 	self:_publish()
 	return self
 end
@@ -30,6 +36,8 @@ end
 function CombatRuntime:_publish()
 	local stats = self.stats
 	local fields = {
+		Coins = self.board.data.Coins,
+		HighestClearedWave = self.board.data.HighestClearedWave or -1,
 		Wave = self.session.CurrentWave, WaveState = self.session.State,
 		Health = self.session.Health, MaxHealth = self.session.MaxHealth,
 		EnemiesRemaining = if self.active and self.session.State ~= "Recovery" then (if stats then stats.Count - self.spawned else 0) + self.alive else 0,
@@ -55,7 +63,8 @@ function CombatRuntime:_begin(wave: number)
 	self.session.CurrentWave = wave
 	self.session.State = "Spawning"
 	self.generation += 1
-	self.spawned, self.spawnTimer, self.fireTimer = 0, 0, 0
+	self.spawned, self.spawnTimer = 0, 0
+	for _, tower in self.board.live do tower.Timer = 0 end
 	self.reason, self.remainingTime = "", 0
 	self:_publish()
 	self.emit({ Kind = "WaveStarted", Wave = wave })
@@ -99,6 +108,7 @@ function CombatRuntime:damageEnemy(id: number, amount: number): boolean
 	if enemy.Health == 0 then
 		self.enemies[id] = nil
 		self.alive -= 1
+		self.board.data.Coins += enemy.Stats.Coins
 		enemy.Model:Destroy()
 	else enemy.Model:SetAttribute("Health", enemy.Health) end
 	self:_publish()
@@ -108,17 +118,25 @@ end
 function CombatRuntime:_spawn()
 	self.nextId += 1
 	local id = self.nextId
-	local model = Models.enemy(self.plot, id, self.generation, self.stats)
+	local stats = Rules.enemy(self.session.CurrentWave, self.spawned + 1, self.stats)
+	local model = Models.enemy(self.plot, id, self.generation, stats)
 	local position = self.waypoints[1]
 	model:PivotTo(CFrame.lookAt(position, self.waypoints[2]))
-	self.enemies[id] = { Id = id, Model = model, Health = self.stats.Health, Position = position,
+	self.enemies[id] = { Id = id, Model = model, Health = stats.Health, Position = position, Stats = stats,
+		SlowRemaining = 0, SlowCooldown = 0,
 		NextWaypoint = 2, Progress = 0, AttackTimer = 0 }
 	self.alive += 1
 	self.spawned += 1
 end
 
 function CombatRuntime:_move(enemy, dt: number)
-	local budget = self.stats.Speed * dt
+	local slow = Config.Slow
+	local slowedTime = math.min(dt, enemy.SlowRemaining)
+	local multiplier = if enemy.Stats.Kind == "Boss" then slow.BossMultiplier else slow.Multiplier
+	enemy.SlowRemaining = math.max(0, enemy.SlowRemaining - dt)
+	enemy.SlowCooldown = math.max(0, enemy.SlowCooldown - dt)
+	if slowedTime > 0 and enemy.SlowRemaining == 0 then enemy.Model:SetAttribute("Slowed", false) end
+	local budget = enemy.Stats.Speed * (dt - slowedTime * (1 - multiplier))
 	while budget > 0 and enemy.NextWaypoint <= #self.waypoints do
 		local target = self.waypoints[enemy.NextWaypoint]
 		local delta = target - enemy.Position
@@ -136,29 +154,47 @@ function CombatRuntime:_move(enemy, dt: number)
 		enemy.AttackTimer += dt
 		if enemy.AttackTimer >= Config.Combat.CoreAttackInterval then
 			enemy.AttackTimer -= Config.Combat.CoreAttackInterval
-			self:damageBase(self.stats.CoreDamage)
+			self:damageBase(enemy.Stats.CoreDamage)
 		end
 	end
 end
 
-function CombatRuntime:_fire(dt: number)
-	self.fireTimer = math.max(0, self.fireTimer - dt)
-	if self.fireTimer > 0 or self.tower.Parent ~= self.plot.Towers then return end
-	local position = self.tower:GetPivot().Position
+function CombatRuntime:_fire(tower, dt: number)
+	tower.Timer = math.max(0, tower.Timer - dt)
+	local model = tower.Model
+	if tower.Timer > 0 or model.Parent ~= self.plot.Towers then return end
+	local level = tower.Level
+	local position = model:GetPivot().Position
 	local target = nil
 	for _, enemy in self.enemies do
-		local delta = enemy.Position - position
-		if Vector2.new(delta.X, delta.Z).Magnitude <= Config.Combat.TowerRange
+		if horizontalDistance(enemy.Position, position) <= tower.Stats.Range
 			and (not target or enemy.Progress > target.Progress or (enemy.Progress == target.Progress and enemy.Id < target.Id)) then
 			target = enemy
 		end
 	end
 	if not target then return end
 	local aim = Vector3.new(target.Position.X, position.Y, target.Position.Z)
-	if (aim - position).Magnitude > 0 then self.tower:PivotTo(CFrame.lookAt(position, aim)) end
-	self.fireTimer = Config.Combat.TowerFireInterval
-	self.emit({ Kind = "Shot", From = self.tower.Muzzle.Position, To = target.Position + Vector3.new(0, 2.5, 0) })
-	self:damageEnemy(target.Id, Config.Combat.TowerDamage)
+	if (aim - position).Magnitude > 0 then model:PivotTo(CFrame.lookAt(position, aim)) end
+	local kind = tower.Kind
+	tower.Timer = tower.Stats.Interval
+	local splash = Config.Towers[kind].SplashRadius
+	self.emit({ Kind = "Shot", From = model.Muzzle.Position, Level = level, TowerKind = kind,
+		To = target.Position + Vector3.new(0, 2.5, 0) })
+	if splash then
+		local affected = {}
+		for id, enemy in self.enemies do
+			if horizontalDistance(enemy.Position, target.Position) <= splash then table.insert(affected, id) end
+		end
+		for _, id in affected do self:damageEnemy(id, tower.Stats.Damage) end
+	else
+		self:damageEnemy(target.Id, tower.Stats.Damage)
+		if kind == "Ice" and self.enemies[target.Id] and target.SlowCooldown == 0 then
+			local boss = target.Stats.Kind == "Boss"
+			target.SlowRemaining = if boss then Config.Slow.BossDuration else Config.Slow.Duration
+			target.SlowCooldown = if boss then Config.Slow.BossCooldown else 0
+			target.Model:SetAttribute("Slowed", true)
+		end
+	end
 end
 
 function CombatRuntime:step(dt: number)
@@ -180,8 +216,9 @@ function CombatRuntime:step(dt: number)
 		self:_move(enemy, dt)
 		if self.session.State == "Recovery" then return end
 	end
-	self:_fire(dt)
+	for _, tower in self.board.live do self:_fire(tower, dt) end
 	if self.spawned == self.stats.Count and self.alive == 0 then
+		self.board.data.HighestClearedWave = math.max(self.board.data.HighestClearedWave or -1, self.session.CurrentWave)
 		self:_recover(WaveRules.nextWave(self.session.CurrentWave), "Cleared")
 	else self:_publish() end
 end

@@ -12,7 +12,9 @@
       "ZombieMergeServer": { "$path": "src/server" },
       "Phase0Verification": { "$path": "tests/phase0.server.luau" },
       "Phase1Verification": { "$path": "tests/phase1.server.luau" },
-      "Phase2Verification": { "$path": "tests/phase2.server.luau" }
+      "Phase2Verification": { "$path": "tests/phase2.server.luau" },
+      "Phase3Verification": { "$path": "tests/phase3.server.luau" },
+      "Phase4Verification": { "$path": "tests/phase4.server.luau" }
     },
     "StarterPlayer": {
       "$ignoreUnknownInstances": true,

@@ -7,7 +7,8 @@ must derive the owner from the `Player` supplied by Roblox and verify the reques
 tower belongs to that player's active profile.
 
 `PlayerData.create()` returns independent, JSON-compatible tables: schema version,
-Coins, a dictionary keyed by permanent tower IDs, and base/weapon upgrade levels.
+Coins, the highest cleared wave, a dictionary keyed by permanent tower IDs, and
+base/weapon upgrade levels. A missing highest-cleared milestone is treated as -1.
 Tower records contain kind, level, and the local placement slot. Physical instances,
 plot IDs, enemy state, projectiles, wave state, and combat HP stay outside the saved
 data. Actual schema validation and migrations are Phase 5 work.
@@ -21,8 +22,8 @@ effects on maximum HP are applied when those mechanics are introduced.
 session, sets the replicated plot/player attributes, and assigns the respawn point.
 When all four plots are occupied, extra players wait in arrival order. Departure
 releases the lease, deletes that plot's Towers/Enemies/Projectiles, and grants the
-next waiting player a fresh session. Slot requests must pass `PlotService.ownsSlot`;
-replicated attributes guide the client, while the server session decides ownership.
+next waiting player a fresh session. Tower requests resolve slots and IDs within the caller's active `TowerBoard` and
+consume a per-board request sequence. Replicated attributes guide the client.
 
 Future enemy/tower factories must assign their BaseParts to the groups exported by
 `CollisionGroups`. Characters cannot collide with one another or these objects;
@@ -33,8 +34,8 @@ Wave 0 is never a boss. Losing wave W > 0 restarts exactly
 `10 * floor((W - 1) / 10)`; losing wave 0 restarts 0. Winning advances exactly one
 wave. Recovery duration is configuration, not a start button. These helpers compute
 rules; `CombatRuntime` runs the exact returned restart wave after clearing combat
-state and restoring HP. Combat rollback keeps the tower instance and its metadata;
-earned Coins and merged-tower data will be managed separately in Phase 3.
+state and restoring HP. Combat rollback keeps the tower records, earned Coins and highest-cleared milestone.
+The server uses that milestone to gate direct level 3 purchases.
 
 `CombatService` receives synchronous assignment/release callbacks from `PlotService`
 and owns one runtime per leased player. It steps active runtimes at 10 Hz, allowing
@@ -51,7 +52,7 @@ that runtime only, with an ID tie-breaker, and apply hitscan damage on the serve
 Enemy IDs increase throughout a lease, so a removed ID cannot damage a later spawn.
 
 Plot attributes replicate wave, state, HP, alive/remaining counts, heavy-wave status,
-generation, and countdown for the HUD. `CombatEffects` is an outbound RemoteEvent
+generation, countdown, Coins, and highest-cleared milestone for the HUD. `CombatEffects` is an outbound RemoteEvent
 sent to that plot's owner for tracers and sounds; no client damage handler is
 registered. The client caps tracers and Debris removes them after 0.08 seconds.
 Departure stops the runtime before releasing the plot, clears runtime objects and

@@ -16,6 +16,11 @@ local multiplayer = type(args) == "table" and args.Phase == "Phase2Multiplayer"
 local completed = false
 local fixtures = {}
 
+local function starter(runtime)
+	for _, tower in runtime.board.live do return tower.Model end
+	error("Missing starter")
+end
+
 local function check(condition, message: string)
 	assert(condition, message)
 	count += 1
@@ -55,7 +60,7 @@ local function run()
 	check(not Rules.wave(0).Heavy, "wave zero is heavy")
 	for _, wave in { 10, 20, 100, 110 } do
 		check(Rules.wave(wave).Heavy, "decade wave is not heavy")
-		check(Rules.wave(wave).Health > Rules.wave(wave - 1).Health, "heavy wave health did not rise")
+		check(Rules.enemy(wave, 1, Rules.wave(wave)).Health > Rules.wave(wave - 1).Health, "heavy wave health did not rise")
 	end
 	check(Rules.wave(120).Count <= Config.Waves.MaxCount, "wave count exceeds cap")
 	check(not pcall(Rules.wave, -1), "invalid wave accepted")
@@ -90,7 +95,7 @@ local function run()
 
 	for _, case in { { 0, 0 }, { 10, 0 }, { 26, 20 }, { 110, 100 }, { 114, 110 } } do
 		local losing, lossEvents = fixture(template)
-		local tower = losing.tower
+		local tower = starter(losing)
 		local towerId = tower:GetAttribute("TowerId")
 		tower:SetAttribute("Level", 3) -- Future progression must survive combat rollback.
 		losing:start(case[1])
@@ -118,15 +123,15 @@ local function run()
 	end
 
 	local walking = fixture(template)
-	walking.tower.Parent = nil -- Dedicated fixture only: force enemies to reach the core.
+	starter(walking).Parent = nil -- Dedicated fixture only: force enemies to reach the core.
 	walking:start()
 	check(simulateUntil(walking, function() return walking.reason == "Defeated" end, 60), "enemies never damaged/destroyed the core")
 	check(walking.plot:GetAttribute("LastFailedWave") == 0, "natural loss reported wrong wave")
 	check(walking.alive == 0, "natural loss retained enemies")
-	walking.tower.Parent = walking.plot.Towers
+	starter(walking).Parent = walking.plot.Towers
 
 	local capped = fixture(template)
-	capped.tower.Parent = nil
+	starter(capped).Parent = nil
 	capped.session.MaxHealth, capped.session.Health = 1000000, 1000000
 	capped:start(110)
 	for _ = 1, 150 do
@@ -138,7 +143,7 @@ local function run()
 	local spawned = capped.spawned
 	capped:step(0.1)
 	check(capped.spawned == spawned + 1, "freed enemy capacity was not reused")
-	capped.tower.Parent = capped.plot.Towers
+	starter(capped).Parent = capped.plot.Towers
 
 	awaitCondition(function()
 		return #Players:GetPlayers() >= (if multiplayer then 2 else 1)
@@ -148,7 +153,7 @@ local function run()
 	local first = players[1]
 	local runtime = Service.getRuntime(first)
 	check(runtime.plot:GetAttribute("OwnerUserId") == first.UserId, "combat owner mismatch")
-	check(runtime.tower.Parent == runtime.plot.Towers, "actual starter tower missing")
+	check(starter(runtime).Parent == runtime.plot.Towers, "actual starter tower missing")
 	awaitCondition(function() return runtime.session.CurrentWave >= 2 end, "actual Play did not advance consecutive waves", 60)
 
 	if multiplayer then
@@ -160,12 +165,12 @@ local function run()
 			runtime:start(case[1])
 			runtime:step(0.1)
 			local wave, health, generation = other.session.CurrentWave, other.session.Health, other.generation
-			local tower = runtime.tower
+			local tower = starter(runtime)
 			local before = runtime.generation
 			runtime:damageBase(runtime.session.MaxHealth)
 			check(runtime.session.CurrentWave == case[2] and runtime.session.State == "Recovery", "real rollback failed")
 			check(#runtime.plot.Enemies:GetChildren() == 0 and #runtime.plot.Projectiles:GetChildren() == 0, "real reset left combat objects")
-			check(runtime.tower == tower and tower.Parent == runtime.plot.Towers, "real rollback removed tower")
+			check(starter(runtime) == tower and tower.Parent == runtime.plot.Towers, "real rollback removed tower")
 			check(other.session.CurrentWave == wave and other.session.Health == health and other.generation == generation,
 				"one player's loss changed another base")
 			awaitCondition(function() return runtime.generation > before end, "real recovery did not restart", 6)
@@ -203,7 +208,7 @@ end
 local ok, result = xpcall(run, debug.traceback)
 for _, runtime in fixtures do
 	runtime:stop()
-	runtime.tower:Destroy()
+	starter(runtime):Destroy()
 	runtime.plot:Destroy()
 end
 completed = true

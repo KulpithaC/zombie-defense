@@ -35,6 +35,18 @@ function CombatService.start(map: Model)
 			if runtime then runtime:stop(); active[player.UserId] = nil end
 		end,
 	})
+	local requests = Instance.new("RemoteFunction")
+	requests.Name = "TowerRequest"
+	requests.OnServerInvoke = function(player, sequence, action, slot, source, expected, buyLevel)
+		local runtime = active[player.UserId]
+		if not runtime or not runtime.active or runtime.plot:GetAttribute("OwnerUserId") ~= player.UserId then
+			return false, "Base unavailable", 0
+		end
+		local ok, message = runtime.board:request(sequence, action, slot, source, expected, buyLevel)
+		runtime:_publish()
+		return ok, message, runtime.board.sequence
+	end
+	requests.Parent = Shared
 	local accumulated = 0
 	RunService.Heartbeat:Connect(function(dt)
 		-- Bound work after a long stall instead of simulating an unbounded backlog.

@@ -42,7 +42,7 @@ function CombatHud.start()
 		local remaining = plot:GetAttribute("EnemiesRemaining") or 0
 		local state = plot:GetAttribute("WaveState") or "Stopped"
 		local countdown = plot:GetAttribute("CountdownSeconds") or 0
-		panel.Title.Text = "WAVE " .. wave .. (if plot:GetAttribute("HeavyWave") and state ~= "Recovery" then " · HEAVY" else "")
+		panel.Title.Text = "WAVE " .. wave .. (if plot:GetAttribute("HeavyWave") and state ~= "Recovery" then " · BOSS" else "")
 		if state == "Recovery" then
 			local label = if plot:GetAttribute("RecoveryReason") == "Defeated" then "RESTART " else "NEXT WAVE "
 			panel.Title.Text = label .. wave .. " · " .. countdown .. "s"

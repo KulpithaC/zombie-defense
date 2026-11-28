@@ -2,7 +2,7 @@
 
 -- Balance values are provisional until the relevant phase is reviewed.
 return table.freeze({
-	FoundationRevision = "phase-2-v1",
+	FoundationRevision = "phase-4-v1",
 	Waves = table.freeze({
 		InitialWave = 0,
 		BlockSize = 10,
@@ -18,20 +18,38 @@ return table.freeze({
 		MaxAlive = 12,
 		EnemyHealth = 18,
 		HealthPerWave = 0.12,
-		HeavyHealthMultiplier = 3,
 		EnemySpeed = 6,
 		SpeedPerWave = 0.08,
 		MaxSpeedBonus = 3,
 		CoreDamage = 12,
 		CoreAttackInterval = 1,
-		HeavyDamageMultiplier = 2,
 		TowerSlot = 5,
-		TowerRange = 32,
-		TowerDamage = 12,
-		TowerFireInterval = 0.35,
 		TracerLifetime = 0.08,
 		MaxLocalTracers = 12,
 	}),
+	TowerOrder = table.freeze({ "MachineGun", "Bomb", "Ice" }),
+	Towers = table.freeze({
+		MachineGun = table.freeze({
+			Name = "Machine gun", Role = "Rapid single-target fire.", Price = 30,
+			Range = 32, Damage = 12, Interval = 0.35, Color = Color3.fromRGB(87, 223, 198),
+		}),
+		Bomb = table.freeze({
+			Name = "Bomb", Role = "Splash damage to groups.", Price = 45,
+			Range = 34, Damage = 27, Interval = 1.25, SplashRadius = 10, Color = Color3.fromRGB(255, 174, 103),
+		}),
+		Ice = table.freeze({
+			Name = "Ice", Role = "Slows enemies. Bosses resist.", Price = 40,
+			Range = 35, Damage = 9, Interval = 0.85, Color = Color3.fromRGB(131, 196, 255),
+		}),
+	}),
+	TowerGrowth = table.freeze({ Damage = 1.8, Range = 3, Interval = 0.9 }),
+	EnemyKinds = table.freeze({
+		Normal = table.freeze({ Health = 1, Speed = 1, Damage = 1, Bounty = 1, Size = 1, Color = Color3.fromRGB(137, 173, 109) }),
+		Runner = table.freeze({ Health = 0.75, Speed = 1.55, Damage = 0.75, Bounty = 1, Size = 0.85, Color = Color3.fromRGB(229, 222, 114) }),
+		Tank = table.freeze({ Health = 2.25, Speed = 0.72, Damage = 1.5, Bounty = 2, Size = 1.3, Color = Color3.fromRGB(178, 148, 230) }),
+		Boss = table.freeze({ Health = 7, Speed = 0.68, Damage = 2.5, Bounty = 8, Size = 1.65, Color = Color3.fromRGB(240, 125, 110) }),
+	}),
+	Slow = table.freeze({ Multiplier = 0.55, Duration = 1.2, BossMultiplier = 0.82, BossDuration = 0.6, BossCooldown = 1.8 }),
 	Base = table.freeze({
 		MaxHealth = 100,
 		LossCondition = "CoreHealthDepleted",
@@ -77,6 +95,10 @@ return table.freeze({
 	}),
 	Progression = table.freeze({
 		StartingCoins = 0,
+		AdvancedBuyLevel = 3,
+		AdvancedUnlockWave = 9,
+		AdvancedPriceMultiplier = 3.5,
+		KillCoins = 10,
 		MaxTowerLevel = 5,
 		StartingWeaponLevel = 1,
 	}),

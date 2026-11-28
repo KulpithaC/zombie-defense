@@ -11,6 +11,7 @@ export type TowerData = {
 export type PlayerData = {
 	SchemaVersion: number,
 	Coins: number,
+	HighestClearedWave: number?,
 	Towers: { [string]: TowerData },
 	Upgrades: {
 		BaseHealthLevel: number,

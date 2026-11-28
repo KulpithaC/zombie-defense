@@ -5,6 +5,7 @@ local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
 local Shared = game.ReplicatedStorage.ZombieMergeShared
 local Config = require(Shared.GameConfig)
+local Rules = require(Shared.CombatRules)
 local CombatEffects = {}
 local started = false
 
@@ -31,19 +32,37 @@ function CombatEffects.start()
 		if packet.Kind == "Reset" then folder:ClearAllChildren(); shot:Stop(); hit:Stop(); return end
 		if packet.Kind == "BaseHit" then hit:Play(); return end
 		if packet.Kind ~= "Shot" or typeof(packet.From) ~= "Vector3" or typeof(packet.To) ~= "Vector3" then return end
+		local level = math.clamp(tonumber(packet.Level) or 1, 1, Config.Progression.MaxTowerLevel)
 		local distance = (packet.To - packet.From).Magnitude
-		if distance <= 0 or distance > Config.Combat.TowerRange + 10 then return end
+		local kind = packet.TowerKind
+		local tower = if typeof(kind) == "string" then Config.Towers[kind] else nil
+		if not tower or distance <= 0 or distance > Rules.tower(kind, level).Range + 10 then return end
 		if #folder:GetChildren() >= Config.Combat.MaxLocalTracers then return end
 		local tracer = Instance.new("Part")
 		tracer.Name = "Tracer"
 		tracer.Anchored = true
 		tracer.CanCollide, tracer.CanTouch, tracer.CanQuery = false, false, false
-		tracer.Size = Vector3.new(0.15, 0.15, distance)
+		tracer.Size = Vector3.new(0.08 + level * 0.07, 0.08 + level * 0.07, distance)
 		tracer.CFrame = CFrame.lookAt((packet.From + packet.To) / 2, packet.To)
 		tracer.Material = Enum.Material.Neon
-		tracer.Color = Config.Palette.Danger
+		tracer.Color = tower.Color:Lerp(Config.Palette.Text, (level - 1) * 0.1)
 		tracer.Parent = folder
 		Debris:AddItem(tracer, Config.Combat.TracerLifetime)
+		if tower.SplashRadius and #folder:GetChildren() < Config.Combat.MaxLocalTracers then
+			local blast = Instance.new("Part")
+			blast.Name = "Blast"
+			blast.Shape = Enum.PartType.Ball
+			blast.Size = Vector3.one * tower.SplashRadius * 2
+			blast.Position = packet.To
+			blast.Anchored = true
+			blast.CanCollide, blast.CanTouch, blast.CanQuery = false, false, false
+			blast.Color = tower.Color
+			blast.Material = Enum.Material.Neon
+			blast.Transparency = 0.8
+			blast.Parent = folder
+			Debris:AddItem(blast, 0.16)
+		end
+		shot.PlaybackSpeed = if kind == "Bomb" then 1.2 elseif kind == "Ice" then 1.9 else 2.8
 		shot:Play()
 	end)
 end

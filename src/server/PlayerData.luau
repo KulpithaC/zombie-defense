@@ -10,6 +10,7 @@ function PlayerData.create(): Types.PlayerData
 	return {
 		SchemaVersion = PlayerData.SchemaVersion,
 		Coins = Config.Progression.StartingCoins,
+		HighestClearedWave = -1,
 		Towers = {},
 		Upgrades = {
 			BaseHealthLevel = 0,

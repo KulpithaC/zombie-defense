@@ -198,3 +198,105 @@ Verification completed:
 All Phase 2 acceptance checks passed. Balance and prototype audio still need user
 play feedback. The user authorized committing and pushing this phase. Stop here;
 Phase 3 has not started.
+
+## Phase 3 — Coins and tower management
+
+Phase 3 is ready for the pre-Phase 4 playtest. The starter machine gun earns
+10 Coins per kill. A level 1 machine gun costs 30 Coins and is bought directly
+into a free slot. Select a tower and then a destination to move it or merge
+matching towers at that destination. Level 5 is the cap. Armor, barrel, tracer,
+range, damage, and fire cadence change with level. These balance values are
+provisional. Coins and tower records survive wave defeat within the current
+session. Cross-session storage is scheduled for Phase 5.
+
+### Verification
+
+- Roblox Studio MCP, live desktop Play. From kill rewards, bought into slot 01,
+  moved to slot 09 with the same tower, then merged into slot 05 at level 2.
+  Studio reported `Tower moved` and `Merged to level 2` in the HUD.
+- Roblox Studio MCP, emulated touch Play. The input probe confirmed
+  `TouchTapInWorld`. Bought into slot 01 and tapped two occupied slots to merge
+  to level 2. Checked the compact landscape HUD at a 705 × 338 viewport with
+  `CoreUISafeInsets` and device-area clipping. Restored the default Studio
+  viewport. Physical device input remains for playtest review.
+- Studio rejected a replayed purchase sequence aimed at a different vacant
+  slot. The Phase 3 server fixtures also verified one-time kill rewards,
+  insufficient funds, foreign tower IDs, invalid slot input, stale destination,
+  move identity, mismatched type and level, full-board feedback, upgrades
+  through level 5, and rejection at the cap.
+- In the same fixed-step Studio combat comparison, a single starter in slot 05
+  lost at wave 10. A single merged level 5 in the same slot cleared wave 20 and
+  reached wave 21. The level ladder used controlled fixtures. The live input
+  tests used earned Coins.
+- Solo regression checks in Studio passed for Phase 0 (413), Phase 1 (412),
+  Phase 2 (93), and Phase 3. Rojo source checks matched 21 production scripts
+  and 25 verification-build scripts.
+- Production snapshot opened in Studio with 21 exact script sources, four
+  plots, 48 slots, 20 waypoints, and empty runtime folders. The snapshot
+  excludes verification scripts. After local save, Play started both sides
+  on `phase-3-v1`, and the starter earned 30 Coins by wave 1.
+
+### Snapshots
+
+- [Before](../places/phase-3-before.rbxl) is a byte-for-byte copy of the
+  verified Phase 2 snapshot (96,749 bytes).
+  SHA-256 `9FD639EC0308DF620E7AF528687BEF8A96F150E217DC59CD0F7EC4D08F90EFD9`.
+- [After](../places/phase-3-after.rbxl) was assembled from the extracted
+  Phase 2 place tree and current production sources, then opened, verified
+  and saved locally through Studio MCP (90,499 bytes).
+  SHA-256 `8D3722AEAC01C8926FABA007BA9F9636729B33E711E6B03887746ABDEE803904`.
+
+Open the after snapshot and press Play to review the economy, merge tradeoffs,
+and tower placement during waves 0–20.
+
+## Phase 4 — Tower roles and progression
+
+Phase 3 passed user review. Phase 4 adds three buyable tower roles and mixed
+enemy waves. Machine Gun costs 30 Coins, Bomb costs 45, and Ice costs 40.
+Runners begin in wave 2, tanks in wave 4, and every positive multiple of ten
+starts with one boss. Standard and runner kills earn 10 Coins, tanks earn
+20, and bosses earn 80. Kill earnings carry through defeat, including the
+kills made on an attempt that fails. The economy favors an early level 2
+merge and gives players a way to buy stronger towers during repeated attempts.
+
+Clear wave 9 to unlock level 3 purchases at 3.5 times the level 1 price,
+rounded up. The highest cleared wave and unlock survive defeat in the
+current session. Level stats grow separately from models, which change at
+levels 1, 3, and 5. Ice reduces normal movement to 55% for 1.2 seconds.
+A boss moves at 82% speed for up to 0.6 seconds per application, with a
+1.8-second interval between applications. Multiple Ice towers share that
+resistance window for each boss.
+
+### Verification
+
+- Studio MCP emulated-touch Play used earned Coins to place Bomb and Ice,
+  merge two Bomb towers to level 2, clear wave 9, defeat the wave 10 boss,
+  and buy a level 3 machine gun directly in slot 02. Observed wave 12
+  with the purchased tower on the board. Checked the shop at a 705 by 338
+  landscape viewport and returned Studio to its default viewport.
+- Studio MCP desktop Play bought and placed Ice with the mouse.
+- Phase 4 fixtures verified faster runners, higher-health tanks, one boss
+  per decade wave, single-target fire, splash boundaries, measured slow
+  and full-speed recovery during boss resistance, one-time bounty,
+  locked or invalid direct purchases, and unlock retention through defeat.
+  A level 3 purchase used earned fixture bounties after a rollback.
+- Studio solo checks passed for Phase 0 (415), Phase 1 (412), Phase 2 (93),
+  Phase 3 (starter reached wave 10, level 5 reached wave 21), and Phase 4.
+  Rojo verified 21 production script sources and 26 verification sources.
+- Verified the production place before local MCP save. It contained 21
+  exact sources, four plots, 48 slots, 20 waypoints, and empty runtime
+  folders. The production place excludes verification scripts. After saving,
+  a fresh Play reached wave 1 with 30 Coins, the two new shop cards, and
+  normal server and client startup on `phase-4-v1`.
+
+### Snapshots
+
+- [Before](../places/phase-4-before.rbxl) is a byte-for-byte copy of the
+  reviewed Phase 3 snapshot.
+  SHA-256 `8D3722AEAC01C8926FABA007BA9F9636729B33E711E6B03887746ABDEE803904`.
+- [After](../places/phase-4-after.rbxl) was synced and saved locally
+  through Studio MCP.
+  SHA-256 `A64379444EE5EDFBFB6361771244B10C455738B4861D1695E5C2634FA8517BB9`.
+
+Phase 4 is ready for playtest. Phase 5 covers persistent profiles and
+multiplayer verification.
