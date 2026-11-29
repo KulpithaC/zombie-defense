@@ -2,7 +2,7 @@
 
 -- Balance values are provisional until the relevant phase is reviewed.
 return table.freeze({
-	FoundationRevision = "phase-8-v8",
+	FoundationRevision = "phase-8-v9",
 	Waves = table.freeze({
 		InitialWave = 0,
 		BlockSize = 10,
@@ -33,12 +33,13 @@ return table.freeze({
 		TargetRetrySeconds = 0.2,
 	}),
 	Weapon = table.freeze({
-		Magazine = 6, Range = 105, FireInterval = 0.65, ReloadSeconds = 1.8,
+		Range = 105, ReloadSeconds = 1.8, ShopRadius = 9,
 		Levels = table.freeze({
-			table.freeze({ Damage = 5, Cost = 0 }),
-			table.freeze({ Damage = 7, Cost = 90 }),
-			table.freeze({ Damage = 9, Cost = 180 }),
-			table.freeze({ Damage = 11, Cost = 320 }),
+			table.freeze({ Name = "Patrol", Finish = Color3.fromRGB(153,169,183), Damage = 5, Magazine = 6, FireInterval = 0.65, Cost = 0 }),
+			table.freeze({ Name = "Ranger", Finish = Color3.fromRGB(140,177,108), Damage = 7, Magazine = 8, FireInterval = 0.55, Cost = 90 }),
+			table.freeze({ Name = "Scout", Finish = Color3.fromRGB(90,197,222), Damage = 9, Magazine = 10, FireInterval = 0.45, Cost = 180 }),
+			table.freeze({ Name = "Vanguard", Finish = Color3.fromRGB(232,151,76), Damage = 11, Magazine = 12, FireInterval = 0.38, Cost = 320 }),
+			table.freeze({ Name = "Arc", Finish = Color3.fromRGB(193,127,255), Damage = 14, Magazine = 15, FireInterval = 0.32, Cost = 500 }),
 		}),
 	}),
 	TowerOrder = table.freeze({ "MachineGun", "Bomb", "Ice" }),

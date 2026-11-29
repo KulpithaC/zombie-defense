@@ -45,6 +45,7 @@ local function sign(part: BasePart, face: Enum.NormalId, caption: string, color:
 	title.Font = Enum.Font.GothamBold
 	title.Parent = gui
 end
+Outpost.sign = sign
 
 local function floodlight(parent: Instance, x: number, z: number)
 	block(parent, "LampPole", Vector3.new(.5, 10, .5), Vector3.new(x, y + 5, z), steel, Enum.Material.Metal)

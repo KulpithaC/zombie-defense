@@ -2,7 +2,7 @@
 
 Game development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Implementation proceeds one phase at a time.
 
-The Containment Outpost map is ready for playtesting. Open [phase-8-head-on.rbxl](places/phase-8-head-on.rbxl)
+The Containment Outpost map is ready for Phase 8 review. Open [phase-8-aim.rbxl](places/phase-8-aim.rbxl)
 in Studio and press Play. See the [phase notes](docs/phase-notes.md) for test results.
 
 ## Build and sync game code
@@ -49,7 +49,9 @@ core and the two tower banks. The Walk button switches camera mode. Walk across 
 sectors. Colored traces mark tower fire and impacts. Floating labels show
 Coins earned, core hits, and tower merges on your base.
 
-Select a shop card and a free slot to buy and place a tower. Machine guns
+Select a shop card and point at a free pad to preview the tower.
+Click the pad to buy and place it. On touch, tap once to preview and
+tap the same pad again to buy. Machine guns
 cost 30 Coins and fire rapidly at one target, Bomb costs 45 Coins and hits
 groups, and Ice costs 40 Coins and slows movement. Bosses resist Ice and
 regain full speed between slows. Select an occupied slot and then a
@@ -73,12 +75,13 @@ return game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, {
 The Studio mock shares data across profile sessions in a single test server.
 Published servers use the live DataStore.
 
-Use **Aim** (or **F**) to switch from board controls to the player weapon.
-Click or tap a zombie in your base to fire. Use **Reload** (or **R**) to refill
-the six-round magazine. Weapon upgrades use Coins, and the button shows the
-price of the next level. The weapon helps towers against individual enemies.
-Switch back to **Board**, select a tower to see its stats, then use **Merge**
-and select a matching tower.
+Equip **Sidearm** from the Roblox hotbar to use the starter weapon. Click or tap
+in the world to fire in that direction. Press **R** or tap the ammo counter in the
+bottom right to reload. Walk to the **Armory** counter left of your rally
+pad to open the shop automatically. Compare damage, magazine size, and
+fire rate for all five weapons, then buy the next tier with Coins. Select
+a tower to see its stats, then select a matching
+tower to merge.
 
 For continuous sync, install the matching Studio plugin using
 `.\.tools\rojo-7.7.1\rojo.exe plugin install`, restart Studio, run

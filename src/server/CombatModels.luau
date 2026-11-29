@@ -2,6 +2,7 @@
 -- Original procedural combat models. All moving enemies are anchored and simulated by the server.
 local Config = require(game.ReplicatedStorage.ZombieMergeShared.GameConfig)
 local Groups = require(script.Parent.CollisionGroups)
+local TowerVisual = require(game.ReplicatedStorage.ZombieMergeShared.TowerVisual)
 local CombatModels = {}
 
 local function part(model: Model, name: string, size: Vector3, offset: Vector3, color: Color3, group: string): Part
@@ -29,9 +30,8 @@ function CombatModels.place(plot: Model, model: Model, index: number)
 end
 
 function CombatModels.tower(plot: Model, owner: number, id: string, tower): Model
-	local model = Instance.new("Model")
 	local kind, level = tower.Kind, tower.Level
-	local color = Config.Towers[kind].Color
+	local model = TowerVisual.create(kind, level, Groups.Towers)
 	local milestone = if level >= 5 then 3 elseif level >= 3 then 2 else 1
 	model.Name = kind
 	model:SetAttribute("TowerId", id)
@@ -39,24 +39,6 @@ function CombatModels.tower(plot: Model, owner: number, id: string, tower): Mode
 	model:SetAttribute("Level", level)
 	model:SetAttribute("OwnerUserId", owner)
 	model:SetAttribute("ModelMilestone", milestone)
-	local base = part(model, "Base", Vector3.new(5, 1, 5), Vector3.new(0, 0.5, 0), Config.Palette.Slot, Groups.Towers)
-	model.PrimaryPart = base
-	base.Material = Enum.Material.DiamondPlate
-	part(model, "Pedestal", Vector3.new(2, 2, 2), Vector3.new(0, 2, 0), Config.Palette.Core, Groups.Towers)
-	local gunSize = if kind == "Bomb" then Vector3.new(3.6, 2.8, 3) else Vector3.new(2.5, 1.5, 2.5)
-	part(model, "Gun", gunSize, Vector3.new(0, 3.5, 0), color, Groups.Towers).Material = Enum.Material.Metal
-	local bore = if kind == "Bomb" then 1.65 elseif kind == "Ice" then 1.1 else 0.7
-	part(model, "Barrel", Vector3.new(bore, bore, 3), Vector3.new(0, 3.5, -2), Config.Palette.Lane, Groups.Towers)
-	part(model, "Muzzle", Vector3.new(bore, bore, 0.5), Vector3.new(0, 3.5, -3.6), color, Groups.Towers).Material = Enum.Material.Neon
-	if kind == "Ice" then
-		local crystal = part(model, "Crystal", Vector3.new(1.35, 1.35, 1.35), Vector3.new(0, 4.6, 0), color, Groups.Towers)
-		crystal.Orientation = Vector3.new(0, 45, 45)
-		crystal.Material = Enum.Material.Neon
-	end
-	for rail = 1, milestone - 1 do
-		part(model, "Armor", Vector3.new(3.5 + rail * 0.45, 0.35, 3.2),
-			Vector3.new(0, 1.15 + rail * 0.45, 0), color, Groups.Towers)
-	end
 	CombatModels.place(plot, model, tower.Slot)
 	model.Parent = plot.Towers
 	return model

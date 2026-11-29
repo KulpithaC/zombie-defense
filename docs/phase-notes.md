@@ -579,3 +579,134 @@ routes use the existing game data. The local playtest uses afternoon lighting af
 - [Head-on snapshot](../places/phase-8-head-on.rbxl) contains four sectors,
   48 pads, 24 waypoints, and clean runtime folders. SHA-256
   `9F5C34211B01E580AFE2A682F7E39A1EB522CB8034CFE2DD98FA001B9642A5CF`.
+
+### Phase 8 first-session review build
+
+- Started from the native head-on snapshot. In Studio Solo Play at
+  596 × 635, the avatar stayed below the core, the first zombies emerged
+  at the far end of the courtyard, and the pad banks stayed visible on
+  either side. The original shop hint gave the entire buy and merge loop
+  while the player still had zero Coins.
+- The shop now explains how the starter earns Coins, then points to the
+  machine gun when it becomes affordable. Selecting a shop card asks for
+  an empty pad. Placing a level-1 machine gun early in the run gives the
+  merge instruction, and selecting a tower shows its stats and how to merge.
+- In Studio MCP Solo Play, mouse input selected the shop card, placed a
+  machine gun on pad 01, and clicked pads 01 and 05 to merge into a single
+  level-2 machine gun on pad 05. Bomb on pad 09 and Ice on pad 02 were
+  purchased with Coins earned during the same automatic run. That board
+  cleared the first boss and entered wave 11 with 100 core HP and 635
+  Coins, without player weapon fire. From the live camera the boss
+  appeared in the center doorway and advanced toward the core.
+- Studio MCP passed Phase 0–7, including 617 plot checks and 93 combat
+  checks. The separate farm fixture reached boss 10 in 155.3 simulation
+  seconds and retained 600 Coins on rollback. In the four-base heavy
+  fixture the sample peaked at 40 enemies, with 16 heavy losses across
+  32 attempts. Rojo verified 27 production and 35 verification sources.
+- [Before](../places/phase-8-review-before.rbxl) is byte-identical to
+  the head-on snapshot. [Review](../places/phase-8-review.rbxl) is the local
+  Studio save for Phase 8 feedback. It contains four plots, 48 pads,
+  24 waypoints and empty combat folders. Test scripts were removed before
+  saving. Review SHA-256
+  `8E2DC14DC2CBDD880B8796ACEF870995CA75212E8229C718B17C28B77636CD88`.
+- Player feedback on whether the opening is engaging is still pending.
+  The south orientation has prior simulated coverage. Four live players,
+  real mobile input, and cross-server persistence in a published test
+  experience remain open.
+
+### Phase 8 placement and sidearm controls
+
+- Player review reported that placement clicks in Base View could land on
+  the wrong spot. Board and weapon picking now convert GUI-inset input
+  using `ScreenPointToRay`. In the live Base View, the old projection
+  missed pad 01 at its screen coordinates while the corrected ray hit it.
+  A mouse click on those coordinates placed the purchased tower on pad 01.
+  The final build matched the screen projections of all 12 pad centers.
+- The starter Sidearm is a Roblox Tool granted to the player's Backpack.
+  The server requires the tool to be physically equipped for fire, reload,
+  and upgrades. The weapon HUD appears while equipped, and the tower
+  shop returns after putting it away. The shop uses the lower left in a
+  wide viewport and leaves space below for the hotbar in narrower viewports.
+- Studio MCP Solo Play passed Phase 0–7. Pressing 1 equipped the Sidearm
+  from the Backpack. With the avatar positioned beside the lane for a clear
+  shot, a mouse click hit a live zombie and reduced ammo from 6 to 5.
+  Pressing R refilled the magazine and pressing 1 again put the gun away.
+  Physical touch input and hotbar layout on a real phone remain open.
+- [Before](../places/phase-8-controls-before.rbxl) matches the prior
+  review save. [Controls review](../places/phase-8-controls.rbxl) is the
+  new local Studio save with 48 pads and 24 waypoints. Test scripts and
+  live combat objects were absent at save time. Review SHA-256
+  `A994C4CA07D5130E37103CEBF1080A7C28B3E9377395A3D3D16D2A4E7C51B1F9`.
+
+### Phase 8 armory and placement preview
+
+- The map no longer renders pad numbers. Its 12 slot IDs per plot still
+  identify towers stored in existing saves.
+- Selecting a tower card previews a translucent, client-only model of
+  that tower and level over an empty pad. The placed tower and its preview
+  use the same geometry. On touch, the first tap previews and the second
+  tap on the same pad purchases.
+- An equipped Sidearm shows rounds remaining and magazine size at the
+  bottom right. Press R or tap the counter to reload. The separate Armory
+  opens while the Sidearm is holstered and sells sequential upgrades.
+  The same Sidearm progresses through five levels. Damage per shot is
+  5/7/9/11/14, magazine size is 6/8/10/12/15, and shot intervals are
+  0.65/0.55/0.45/0.38/0.32 seconds. Existing weapon levels and the first
+  three upgrade prices carry over. An upgrade preserves the rounds
+  currently loaded. The next reload fills the larger magazine.
+- In Studio MCP, hovering pad 01 showed the ghost and clicking placed the
+  tower on the same pad. The Armory displayed all five levels. A live
+  level-2 purchase while holstered changed the counter to 8/8 after
+  equipping and reloading. Phase 0–7 passed, including the sequence through
+  weapon level 5, its magazine size, damage, and shot interval. Touch
+  preview and ammo placement on a physical phone remain open.
+- [Before](../places/phase-8-armory-before.rbxl) matches the controls
+  snapshot. [Armory review](../places/phase-8-armory.rbxl) is the local
+  Studio save with 48 unnumbered pads and clean runtime folders. SHA-256
+  `34215DE521685CEB2E99F47A7D55CCD72F9295C68190A602BD36492C9D3428DB`.
+
+### Phase 8 walk-up Armory and new combat models
+
+- Each base has an Armory booth to the left of its rally pad. Approaching
+  the counter opens the modal automatically, leaving closes it, and
+  clicking Close dismisses it until the player returns. The server
+  validates distance to the player's own counter before selling a tier.
+- The scrollable shop displays five weapon cards with 3D previews,
+  damage, magazine size, shots per second, and purchase state. The
+  current Coin balance is in the lower-left footer. Upgrades retain
+  their existing level, price, and combat stats. Patrol, Ranger, Scout,
+  Vanguard, and Arc each have a distinct in-hand model matching the
+  shop preview.
+- The Machine gun now has twin barrels, the Bomb tower a raised mortar,
+  and the Ice tower a crystal and paired cooling rails. The placement
+  preview uses the same geometry as the placed tower.
+- Studio MCP moved a live character to the counter, opened the modal,
+  bought Ranger for 90 Coins, and verified the changed Tool geometry
+  and wallet. Moving back to the rally pad closed the modal. Real
+  mobile layout and physical touch remain open.
+- Phase 0–7 passed in Solo Play on the final build. Verified the Bomb
+  mortar and Ice crystal in the placement previews.
+- [Before](../places/phase-8-depot-before.rbxl) matches the prior Armory
+  save. [Walk-up Armory](../places/phase-8-depot.rbxl) has four signed
+  booths and empty runtime folders. SHA-256
+  `E603B53B24C00828960592795FF42E2B8B0F389A88BF93B91FCA5AD198A77274`.
+
+### Phase 8 free aim and ammo display
+
+- The equipped Sidearm shows a cartridge icon and ammo count with no
+  background. Both turn red at zero. R and the indicator still reload.
+- World clicks send an aim point. The server casts from the equipped
+  weapon's muzzle attachment, spends a round on hits and misses, and
+  applies damage only to live enemies in the owner's base. A solid
+  obstruction stops the shot. A miss in open air draws a tracer to the
+  range limit.
+- During Studio MCP Solo Play, six clicks on an empty pad spent six
+  rounds and emitted six tracers. The observed starting point of the
+  last tracer was within 0.001 studs of the local muzzle. The final
+  production snapshot showed red 0/6 and clicking the counter restored
+  6/6. Phase 0–7 passed, including wall, open-air, and enemy shot cases.
+  Physical mobile tapping remains untested.
+- [Before](../places/phase-8-aim-before.rbxl) matches the depot save.
+  [Aim review](../places/phase-8-aim.rbxl) is the local production
+  snapshot. SHA-256
+  `A4FC8D3F8084F893BD93E22C8F598D3F6BE92A0EE1DCF0C3CD92189EEA4AE59A`.

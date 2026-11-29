@@ -4,6 +4,7 @@ local Input = game:GetService("UserInputService")
 local Shared = game.ReplicatedStorage.ZombieMergeShared
 local Config = require(Shared.GameConfig)
 local Rules = require(Shared.CombatRules)
+local TowerVisual = require(Shared.TowerVisual)
 local TowerController = {}
 
 function TowerController.start(weapon)
@@ -13,8 +14,6 @@ function TowerController.start(weapon)
 	local gui = player.PlayerGui:WaitForChild("PlotGuide")
 	local panel = Instance.new("Frame")
 	panel.Name = "TowerControls"
-	panel.AnchorPoint = Vector2.new(0.5, 1)
-	panel.Position = UDim2.new(0.5, 0, 1, -12)
 	panel.Size = UDim2.new(1, -24, 0, 89)
 	panel.BackgroundColor3 = Config.Palette.Lane
 	panel.Active = true
@@ -24,6 +23,13 @@ function TowerController.start(weapon)
 	limit.Parent = panel
 	local corner = Instance.new("UICorner")
 	corner.Parent = panel
+	local function positionShop()
+		local roomBesideHotbar = gui.AbsoluteSize.X >= 1040
+		panel.AnchorPoint = Vector2.new(if roomBesideHotbar then 0 else 0.5, 1)
+		panel.Position = if roomBesideHotbar then UDim2.new(0, 12, 1, -12) else UDim2.new(0.5, 0, 1, -68)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionShop)
+	positionShop()
 
 	local function shopButton(name: string, index: number): TextButton
 		local button = Instance.new("TextButton")
@@ -72,11 +78,31 @@ function TowerController.start(weapon)
 	local plot, plotConnection
 	local source: string? = nil
 	local mergeOnly = false
-	local sawIntro = false
 	local buying: string? = nil
 	local busy, sequence, purchaseLevel = false, 0, 1
+	local waitingForCoins = false
 	local advanced = Config.Progression.AdvancedBuyLevel
 	local unlockWave = Config.Progression.AdvancedUnlockWave
+	local starterPrice = Rules.price("MachineGun", 1)
+	local ghost: Model? = nil
+	local previewPad: BasePart? = nil
+
+	local function showPreview(pad: BasePart?)
+		previewPad = pad
+		if not buying or not pad then
+			if ghost then ghost.Parent = nil end
+			return
+		end
+		if not ghost then
+			ghost = TowerVisual.create(buying, purchaseLevel, "Default")
+			ghost.Name = "TowerPreview"
+			for _, part in ghost:GetChildren() do
+				if part:IsA("BasePart") then part.Transparency = 0.58 end
+			end
+		end
+		ghost:PivotTo(CFrame.new(pad.Position + Vector3.new(0, 0.5, 0)))
+		ghost.Parent = workspace
+	end
 
 	local function unlocked(): boolean
 		return plot ~= nil and (plot:GetAttribute("HighestClearedWave") or -1) >= unlockWave
@@ -96,37 +122,58 @@ function TowerController.start(weapon)
 		coins.Text = (if plot then plot:GetAttribute("Coins") or 0 else 0) .. " Coins"
 	end
 
+	local function starterHint()
+		local balance = plot and plot:GetAttribute("Coins") or 0
+		status.Text = if balance < starterPrice
+			then "Your towers earn Coins when zombies fall."
+			else "Choose Machine gun to buy a Lv. 1 turret."
+	end
+
 	local function mode(kind: string?, message: string)
+		if ghost then ghost:Destroy(); ghost = nil end
+		previewPad = nil
 		buying = kind
 		source = nil
 		mergeOnly = false
 		selection.Adornee = nil
+		waitingForCoins = false
 		status.Text = message
 		refreshShop()
+	end
+
+	local function updateVisibility()
+		panel.Visible = plot ~= nil and player:GetAttribute("WeaponEquipped") ~= true and not gui:GetAttribute("ArmoryOpen")
+		if not panel.Visible then showPreview(nil) end
 	end
 
 	local function bindPlot()
 		if plotConnection then plotConnection:Disconnect(); plotConnection = nil end
 		local id = player:GetAttribute("PlotId")
 		plot = if typeof(id) == "string" then plots:FindFirstChild(id) else nil
-		panel.Visible = plot ~= nil
+		updateVisibility()
 		sequence, purchaseLevel = 0, 1
-		mode(nil, if sawIntro then "Select a tower to move or merge" else "Place towers. Earn Coins. Buy a match and merge.")
+		mode(nil, "Select a tower to move or merge")
 		if plot then
-			sawIntro = true
+			waitingForCoins = (plot:GetAttribute("HighestClearedWave") or -1) < 1
+			if waitingForCoins then starterHint() end
 			plotConnection = plot.AttributeChanged:Connect(function(attribute)
 				if attribute == "Coins" or attribute == "HighestClearedWave" then refreshShop() end
+				if attribute == "Coins" and waitingForCoins then starterHint() end
 			end)
 		end
 	end
 	player:GetAttributeChangedSignal("PlotId"):Connect(bindPlot)
+	player:GetAttributeChangedSignal("WeaponEquipped"):Connect(updateVisibility)
+	gui:GetAttributeChangedSignal("ArmoryOpen"):Connect(updateVisibility)
 	bindPlot()
 
 	for kind, button in cards do
 		button.Activated:Connect(function()
 			if busy then return end
 			if buying == kind then mode(nil, "Select a tower to move or merge"); return end
-			mode(kind, Config.Towers[kind].Role .. " Choose a slot.")
+			mode(kind, if Input.PreferredInput == Enum.PreferredInput.Touch
+				then "Tap an empty pad to preview. Tap it again to buy."
+				else Config.Towers[kind].Role .. " Select an empty pad.")
 		end)
 	end
 	tier.Activated:Connect(function()
@@ -142,19 +189,25 @@ function TowerController.start(weapon)
 		mode(nil, "Choose a Lv. " .. purchaseLevel .. " tower to buy")
 	end)
 
-	local function choose(point: Vector2)
+	local function padAt(point: Vector2): BasePart?
 		local camera = workspace.CurrentCamera
-		local board = plot
-		local slots = board and board:FindFirstChild("Slots")
-		local towers = board and board:FindFirstChild("Towers")
-		if weapon.isAiming() or busy or not camera or not slots or not towers then return end
+		local slots = plot and plot:FindFirstChild("Slots")
+		if weapon.isEquipped() or gui:GetAttribute("ArmoryOpen") or not camera or not slots then return nil end
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Include
 		params.FilterDescendantsInstances = { slots }
-		local ray = camera:ViewportPointToRay(point.X, point.Y)
+		local ray = camera:ScreenPointToRay(point.X, point.Y)
 		local hit = workspace:Raycast(ray.Origin, ray.Direction * 1000, params)
-		if not hit then return end
-		local slot = hit.Instance:GetAttribute("SlotIndex")
+		return if hit and hit.Instance:IsA("BasePart") then hit.Instance else nil
+	end
+
+	local function choose(point: Vector2, touch: boolean)
+		local board = plot
+		local towers = board and board:FindFirstChild("Towers")
+		if busy or not towers then return end
+		local pad = padAt(point)
+		if not pad then showPreview(nil); return end
+		local slot = pad:GetAttribute("SlotIndex")
 		local target = ""
 		local model
 		for _, tower in towers:GetChildren() do
@@ -164,14 +217,26 @@ function TowerController.start(weapon)
 				break
 			end
 		end
+		if buying and touch then
+			if model then
+				showPreview(nil)
+				status.Text = "Choose an empty pad"
+				return
+			end
+			if previewPad ~= pad then
+				showPreview(pad)
+				status.Text = "Tap this pad again to buy"
+				return
+			end
+		end
 
 		if not buying and not source then
 			if not model then status.Text = "Select an occupied slot or buy a tower"; return end
 			source = target
-			selection.Adornee = hit.Instance
+			selection.Adornee = pad
 			local kind, level = model:GetAttribute("Kind"), model:GetAttribute("Level")
 			local stats = Rules.tower(kind, level)
-			status.Text = string.format("%s Lv. %d | %.0f DMG | %d range",
+			status.Text = string.format("%s Lv. %d | %.0f DMG | %d range\nEmpty pad to move, matching tower to merge",
 				Config.Towers[kind].Name, level, stats.Damage, stats.Range)
 			refreshShop()
 			return
@@ -187,19 +252,38 @@ function TowerController.start(weapon)
 		if plot ~= board then return end
 		if sent then
 			sequence = acknowledged
-			if buying and not ok then status.Text = message else mode(nil, message) end
+			if buying and not ok then
+				status.Text = message
+			elseif ok and buying == "MachineGun" and purchaseLevel == 1
+				and (board:GetAttribute("HighestClearedWave") or -1) < unlockWave then
+				mode(nil, "Machine gun placed. Select two matching towers to merge.")
+			else
+				mode(nil, message)
+			end
 		else
 			mode(nil, "Request interrupted. Check the board before retrying.")
 		end
 	end
 
+	Input.InputChanged:Connect(function(input, processed)
+		if not buying or input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+		local towers = plot and plot:FindFirstChild("Towers")
+		local pad = if processed then nil else padAt(Vector2.new(input.Position.X, input.Position.Y))
+		if pad and towers then
+			local slot = pad:GetAttribute("SlotIndex")
+			for _, tower in towers:GetChildren() do
+				if tower:GetAttribute("SlotIndex") == slot then pad = nil; break end
+			end
+		end
+		showPreview(pad)
+	end)
 	Input.InputBegan:Connect(function(input, processed)
 		if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
-			choose(Vector2.new(input.Position.X, input.Position.Y))
+			choose(Vector2.new(input.Position.X, input.Position.Y), false)
 		end
 	end)
 	Input.TouchTapInWorld:Connect(function(position, processed)
-		if not processed then choose(position) end
+		if not processed then choose(position, true) end
 	end)
 end
 

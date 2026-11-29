@@ -1,13 +1,26 @@
 --!strict
 local Config = require(game.ReplicatedStorage.ZombieMergeShared.GameConfig)
+local SidearmVisual = require(game.ReplicatedStorage.ZombieMergeShared.SidearmVisual)
 local WeaponConfig = Config.Weapon
 local PlayerWeapon = {}
 PlayerWeapon.__index = PlayerWeapon
 
+local function createSidearm(backpack: Backpack, level: number): Tool
+	local tool = Instance.new("Tool")
+	tool.Name = "Sidearm"
+	tool.ToolTip = Config.Weapon.Levels[level].Name
+	tool.CanBeDropped = false
+	tool.ManualActivationOnly = true
+	tool:SetAttribute("DefenseSidearm", true)
+	SidearmVisual.build(tool, level)
+	tool.Parent = backpack
+	return tool
+end
+
 function PlayerWeapon.new(player: Player, runtime)
 	local self = setmetatable({
-		player = player, runtime = runtime, ammo = WeaponConfig.Magazine,
-		nextShot = 0, reloadAt = 0, character = nil, dead = false,
+		player = player, runtime = runtime, ammo = WeaponConfig.Levels[runtime.board.data.Upgrades.WeaponLevel].Magazine,
+		nextShot = 0, reloadAt = 0, character = nil, dead = false, tool = nil,
 	}, PlayerWeapon)
 	self:step()
 	return self
@@ -17,7 +30,7 @@ function PlayerWeapon:_publish()
 	local fields = {
 		WeaponAmmo = self.ammo, WeaponReloading = self.reloadAt > 0,
 		WeaponLevel = self.runtime.board.data.Upgrades.WeaponLevel,
-		WeaponAvailable = self.character ~= nil and not self.dead,
+		WeaponEquipped = self.tool ~= nil and self.tool.Parent == self.character and not self.dead,
 	}
 	for key, value in fields do
 		if self.player:GetAttribute(key) ~= value then self.player:SetAttribute(key, value) end
@@ -26,22 +39,32 @@ end
 
 function PlayerWeapon:step()
 	local character = self.player.Character
+	local level = self.runtime.board.data.Upgrades.WeaponLevel
+	local magazine = WeaponConfig.Levels[level].Magazine
 	if character ~= self.character then
-		self.character, self.ammo = character, WeaponConfig.Magazine
+		if self.tool then self.tool:Destroy(); self.tool = nil end
+		self.character, self.ammo = character, magazine
 		self.nextShot, self.reloadAt = 0, 0
 	end
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	self.dead = not humanoid or humanoid.Health <= 0
 	if self.dead then
 		self.reloadAt = 0
-	elseif self.reloadAt > 0 and os.clock() >= self.reloadAt then
-		self.ammo, self.reloadAt = WeaponConfig.Magazine, 0
+	else
+		if not self.tool or not self.tool.Parent then
+			local backpack = self.player:FindFirstChildOfClass("Backpack")
+			if backpack then self.tool = createSidearm(backpack, level) end
+		end
+		if self.reloadAt > 0 and os.clock() >= self.reloadAt then
+			self.ammo, self.reloadAt = magazine, 0
+		end
 	end
 	self:_publish()
 end
 
 function PlayerWeapon:stop()
-	for _, key in { "WeaponAmmo", "WeaponReloading", "WeaponLevel", "WeaponAvailable" } do
+	if self.tool then self.tool:Destroy(); self.tool = nil end
+	for _, key in { "WeaponAmmo", "WeaponReloading", "WeaponLevel", "WeaponEquipped" } do
 		self.player:SetAttribute(key, nil)
 	end
 end
@@ -52,52 +75,61 @@ function PlayerWeapon:request(action, target, character)
 	local data = self.runtime.board.data
 	local level = data.Upgrades.WeaponLevel
 	if action == "Upgrade" then
+		local root = self.character:FindFirstChild("HumanoidRootPart")
+		local shop = self.runtime.plot:FindFirstChild("ArmoryCounter")
+		if not root or not root:IsA("BasePart") or not shop or not shop:IsA("BasePart")
+			or (root.Position - shop.Position).Magnitude > WeaponConfig.ShopRadius then
+			return false, "Move closer to the armory"
+		end
 		if target ~= level then return false, "Weapon level changed" end
 		local nextLevel = WeaponConfig.Levels[level + 1]
 		if not nextLevel then return false, "Weapon is at max level" end
 		if data.Coins < nextLevel.Cost then return false, "Not enough Coins" end
 		data.Coins -= nextLevel.Cost
 		data.Upgrades.WeaponLevel += 1
-		self:_publish()
+		if self.tool then self.tool:Destroy(); self.tool = nil end
+		self:step()
 		self.runtime:_publish()
 		return true, "Weapon upgraded"
 	end
 
+	if not self.tool or self.tool.Parent ~= self.character then return false, "Equip the sidearm first" end
+	local stats = WeaponConfig.Levels[level]
 	local now = os.clock()
 	if self.reloadAt > 0 then return false, "Reloading" end
 	if action == "Reload" then
-		if self.ammo == WeaponConfig.Magazine then return false, "Magazine is full" end
+		if self.ammo == stats.Magazine then return false, "Magazine is full" end
 		self.reloadAt = now + WeaponConfig.ReloadSeconds
 		self:_publish()
 		return true, "Reloading"
 	end
-	if action ~= "Fire" or typeof(target) ~= "Instance" or target.Parent ~= self.runtime.plot.Enemies then
-		return false, "Select an enemy in your base"
-	end
+	if action ~= "Fire" or typeof(target) ~= "Vector3" then return false, "Invalid aim" end
 	if self.ammo <= 0 then return false, "Reload to fire" end
 	if now < self.nextShot then return false, "Weapon cooling down" end
-	local targetId = target:GetAttribute("EnemyId")
-	local enemy = if typeof(targetId) == "number" then self.runtime.enemies[targetId] else nil
-	local root = self.character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") or not enemy or enemy.Model ~= target then
-		return false, "Enemy is unavailable"
-	end
-	local origin = root.Position + Vector3.new(0, 1.25, 0)
-	local direction = enemy.Model.Torso.Position - origin
-	if direction.Magnitude > WeaponConfig.Range or direction.Magnitude <= 0 then return false, "Enemy out of range" end
+	local muzzle = self.tool:FindFirstChild("MuzzleTip", true)
+	if not muzzle or not muzzle:IsA("Attachment") then return false, "Sidearm unavailable" end
+	local origin = muzzle.WorldPosition
+	local offset = target - origin
+	local distance = offset.Magnitude
+	if not (distance > 0.001 and distance < math.huge) then return false, "Invalid aim" end
+	local direction = offset / distance * WeaponConfig.Range
 	local ray = RaycastParams.new()
 	ray.FilterType = Enum.RaycastFilterType.Exclude
 	ray.FilterDescendantsInstances = { self.character }
 	local hit = workspace:Raycast(origin, direction, ray)
-	if not hit or not hit.Instance:IsDescendantOf(enemy.Model) then return false, "Line of sight blocked" end
+	local model = hit and hit.Instance.Parent
+	local targetId = model and model.Parent == self.runtime.plot.Enemies and model:GetAttribute("EnemyId")
+	local enemy = if typeof(targetId) == "number" then self.runtime.enemies[targetId] else nil
 
 	self.ammo -= 1
-	self.nextShot = now + WeaponConfig.FireInterval
-	self.runtime.emit({ Kind = "WeaponShot", From = origin, To = hit.Position })
-	self.runtime:damageEnemy(targetId, WeaponConfig.Levels[level].Damage)
+	self.nextShot = now + stats.FireInterval
+	self.runtime.emit({ Kind = "WeaponShot", From = origin, To = if hit then hit.Position else origin + direction, Hit = hit ~= nil })
+	if enemy and enemy.Model == model then
+		self.runtime:damageEnemy(targetId, stats.Damage)
+	end
 	self.runtime:_publish()
 	self:_publish()
-	return true, "Hit"
+	return true, if enemy and enemy.Model == model then "Hit" else "Fired"
 end
 
 return PlayerWeapon

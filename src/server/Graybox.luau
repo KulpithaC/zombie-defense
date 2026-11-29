@@ -136,21 +136,6 @@ function Graybox.ensure(rebuild: boolean?): Model
 			tile.Color = if slot % 2 == 0 then Palette.Slot else Palette.Slot:Lerp(Palette.Ground, 0.23)
 			tile:SetAttribute("SlotIndex", slot)
 			tile:SetAttribute("PlotId", plot.Name)
-			local surface = Instance.new("SurfaceGui")
-			surface.Name = "SlotNumber"
-			surface.Face = Enum.NormalId.Top
-			surface.CanvasSize = Vector2.new(128, 128)
-			surface.Parent = tile
-			local label = Instance.new("TextLabel")
-			label.Size = UDim2.fromScale(1, 1)
-			label.BackgroundTransparency = 1
-			label.Text = string.format("%02d", slot)
-			label.Font = Enum.Font.GothamBold
-			label.TextSize = 36
-			label.TextTransparency = 0.24
-			label.Rotation = 90
-			label.TextColor3 = Palette.Text
-			label.Parent = surface
 		end
 		local spawn = Instance.new("SpawnLocation")
 		spawn.Name = "PlayerSpawn"
@@ -164,6 +149,24 @@ function Graybox.ensure(rebuild: boolean?): Model
 		spawn.Neutral = true
 		spawn.Duration = 0
 		spawn.Parent = plot
+		local armoryFrame = frame * CFrame.new(-19, Plots.GroundTop, Plots.SpawnZ + 2)
+		local function fixture(name, size, offset, color, solid)
+			local piece = part(plot, name, size, armoryFrame:PointToWorldSpace(offset), color, solid)
+			piece.CFrame = CFrame.new(piece.Position) * armoryFrame.Rotation
+			piece.Material = Enum.Material.Metal
+			return piece
+		end
+		local counter = fixture("ArmoryCounter", Vector3.new(10, 3, 3), Vector3.new(0, 1.5, 0), Palette.Slot, true)
+		fixture("ArmoryTop", Vector3.new(10.4, .35, 3.4), Vector3.new(0, 3.15, 0), Palette.Core, true)
+		for _, x in { -4.6, 4.6 } do
+			fixture("ArmoryPost", Vector3.new(.5, 3.6, .5), Vector3.new(x, 4.8, -.75), Palette.Core, false)
+		end
+		local canopy = fixture("ArmoryCanopy", Vector3.new(11, .48, 4.5), Vector3.new(0, 6.7, -.35), Palette.Slot, false)
+		fixture("ArmoryTrim", Vector3.new(10.5, .18, .3), Vector3.new(0, 6.48, 1.85), Palette.Accent, false).Material = Enum.Material.Neon
+		local sign = fixture("ArmorySign", Vector3.new(9.6, 1.45, .22), Vector3.new(0, 7.35, 1.25), Palette.Lane, false)
+		Outpost.sign(sign, Enum.NormalId.Front, "ARMORY", Palette.Accent)
+		Outpost.sign(sign, Enum.NormalId.Back, "ARMORY", Palette.Accent)
+		Outpost.sign(canopy, Enum.NormalId.Top, "ARMORY", Palette.Accent)
 		billboard(spawn, "OwnerLabel", string.format("BASE %02d · AVAILABLE", index), Palette.Text)
 		Outpost.decoratePlot(plot, origin, index)
 		for _, name in { "Towers", "Enemies", "Projectiles" } do

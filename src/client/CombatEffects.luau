@@ -141,14 +141,14 @@ function CombatEffects.start()
 		local kind = packet.TowerKind
 		local tower = if typeof(kind) == "string" then Config.Towers[kind] else nil
 		local maxDistance = if handheld then Config.Weapon.Range elseif tower then Rules.tower(kind, level).Range + 10 else 0
-		if distance <= 0 or distance > maxDistance or #shots:GetChildren() >= Config.Combat.MaxLocalTracers then return end
+		if distance <= 0 or distance > maxDistance + 0.01 or #shots:GetChildren() >= Config.Combat.MaxLocalTracers then return end
 		local color = if tower then tower.Color:Lerp(Config.Palette.Text, (level - 1) * 0.1) else Config.Palette.Text
 		local width = 0.1 + level * 0.07
 		local tracer = effectPart(shots, "Tracer", color)
 		tracer.Size = Vector3.new(width, width, distance)
 		tracer.CFrame = CFrame.lookAt((packet.From + packet.To) / 2, packet.To)
 		Debris:AddItem(tracer, Config.Combat.TracerLifetime)
-		if #shots:GetChildren() < Config.Combat.MaxLocalTracers then
+		if (not handheld or packet.Hit) and #shots:GetChildren() < Config.Combat.MaxLocalTracers then
 			local radius = if tower and tower.SplashRadius then tower.SplashRadius else 0.75
 			local impact = effectPart(shots, "Impact", color)
 			impact.Shape = Enum.PartType.Ball
